@@ -1,8 +1,11 @@
 import type { Metadata } from "next"
 
+import { MaintenanceNotice } from "@/features/admin"
 import { hasAiKey } from "@/features/ai-keys"
+import { isAdmin } from "@/features/auth"
 import { can, getCurrentWorkspace } from "@/features/workspaces"
 import { AiStatusProvider } from "@/shared/ai/ai-status"
+import { getAppSettings } from "@/shared/app-settings"
 import { cn } from "@/shared/lib/utils"
 import { buttonVariants } from "@/shared/ui/button"
 
@@ -19,7 +22,11 @@ export default async function EditorLayout({
 }: {
   children: React.ReactNode
 }) {
-  const { workspace, actions } = await getCurrentWorkspace()
+  const { user, workspace, actions } = await getCurrentWorkspace()
+  // Maintenance mode: same rule as the app layout.
+  const { maintenance } = await getAppSettings()
+  if (maintenance && !isAdmin(user)) return <MaintenanceNotice />
+
   const aiReady = await hasAiKey(workspace.id)
   return (
     <>

@@ -27,16 +27,26 @@ function strictSsl(connectionString: string) {
 
 type TestUser = { id: string; name: string; email: string }
 
+function connect() {
+  return new pg.Client({
+    connectionString: strictSsl(process.env.DATABASE_URL_UNPOOLED ?? ""),
+  })
+}
+
 export const test = base.extend<{
   /** A fresh user with a valid session cookie; deleted after the test. */
   signedInUser: TestUser
+  /**
+   * The signed-in user, made a staff admin (role ADMIN). Users it adds
+   * must use an email ending in `-${adminUser.id}@example.com`; they and
+   * its audit log entries are deleted after the test.
+   */
+  adminUser: TestUser
   /** Console errors and warnings seen during the test. */
   consoleProblems: string[]
 }>({
   signedInUser: async ({ context, baseURL }, use) => {
-    const db = new pg.Client({
-      connectionString: strictSsl(process.env.DATABASE_URL_UNPOOLED ?? ""),
-    })
+    const db = connect()
     await db.connect()
     const id = `e2e-${randomUUID()}`
     const user = { id, name: "Ada Lovelace", email: `${id}@example.com` }
@@ -69,6 +79,26 @@ export const test = base.extend<{
 
     // Cascades to sessions, memberships and the personal workspace.
     await db.query("delete from users where id = $1", [user.id])
+    await db.end()
+  },
+
+  adminUser: async ({ signedInUser }, use) => {
+    const db = connect()
+    await db.connect()
+    // Before any page loads, so no cached session cookie has the old role.
+    await db.query(`update users set role = 'ADMIN' where id = $1`, [
+      signedInUser.id,
+    ])
+
+    await use(signedInUser)
+
+    await db.query("delete from users where email like $1", [
+      `%-${signedInUser.id}@example.com`,
+    ])
+    // No foreign key on audit logs: they outlive their users on purpose.
+    await db.query(`delete from audit_logs where "actorId" = $1`, [
+      signedInUser.id,
+    ])
     await db.end()
   },
 

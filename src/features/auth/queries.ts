@@ -4,6 +4,9 @@ import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { cache } from "react"
 
+import { env } from "@/shared/config/env"
+
+import { hasAdminAccess } from "./lib/admin"
 import { auth } from "./lib/auth"
 
 /** The current session, or null. Cached for the duration of one request. */
@@ -31,4 +34,46 @@ export async function requireUser() {
   const session = await getSession()
   if (!session) redirect("/sign-in")
   return session
+}
+
+/** Whether this user may open the staff console (/admin). */
+export function isAdmin(user: { id: string; role?: string | null }) {
+  return hasAdminAccess(user, env.ADMIN_USER_IDS)
+}
+
+/**
+ * The session read from the database, skipping the 5-minute cookie cache:
+ * an admin who loses the role loses the console at once.
+ */
+const getFreshSession = cache(async () =>
+  auth.api.getSession({
+    headers: await currentHeaders(),
+    query: { disableCookieCache: true },
+  })
+)
+
+/**
+ * The gate for every /admin page and admin action. Anyone else is sent to
+ * the dashboard as if the console didn't exist (no 403 page).
+ */
+export async function requireAdmin() {
+  const session = await getFreshSession()
+  if (!session) redirect("/sign-in")
+  if (!isAdmin(session.user)) redirect("/dashboard")
+  return session
+}
+
+/**
+ * The gate for admin route handlers: the session, or a 401 (signed out) or
+ * 403 (not an admin) response to return as is.
+ */
+export async function requireApiAdmin() {
+  const session = await getFreshSession()
+  if (!session) {
+    return { session: null, response: new Response(null, { status: 401 }) }
+  }
+  if (!isAdmin(session.user)) {
+    return { session: null, response: new Response(null, { status: 403 }) }
+  }
+  return { session, response: null }
 }

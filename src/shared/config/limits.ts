@@ -42,3 +42,11 @@ export const userLimits = {
   /** API keys a user can check against Anthropic per hour. */
   apiKeyChecksPerHour: 10,
 } as const
+
+/** The staff console (/admin). */
+export const adminLimits = {
+  /** Rows per page on the Users tab. */
+  usersPerPage: 20,
+  /** Newest entries shown on the Logs tab (the CSV has them all). */
+  auditLogRows: 50,
+} as const

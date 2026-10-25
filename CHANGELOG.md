@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Privacy Policy, Terms of Service and Cookie Policy pages (`/privacy`, `/terms`, `/cookies`), written for the GDPR and the EU Digital Services Act, linked from the footer, the sign-in and sign-up pages and the sitemap.
 - A cookie notice with a cookie-eating llama. LamaLama sets only technical cookies, so it informs and doesn't ask for consent.
 - `www.` redirects to the app's own domain.
+- Admin console at `/admin` for staff (users with role `ADMIN` or listed in `ADMIN_USER_IDS`): app-wide numbers; a searchable user list where accounts can be deactivated and reactivated; adding a user by name and email; switches to close sign-ups (invited people still get in) and to turn on maintenance mode; and an audit log of every admin action with CSV export. Non-admins don't see it and are sent to the dashboard.
 
 ### Changed
 

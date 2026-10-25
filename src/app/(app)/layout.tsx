@@ -5,8 +5,9 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { findMascot } from "@/features/account"
+import { MaintenanceBanner, MaintenanceNotice } from "@/features/admin"
 import { BYOK_WELCOME_COOKIE, getKeyStatus, hasAiKey } from "@/features/ai-keys"
-import { SignOutMenuItem } from "@/features/auth"
+import { isAdmin, SignOutMenuItem } from "@/features/auth"
 import {
   can,
   getCurrentWorkspace,
@@ -14,6 +15,7 @@ import {
   WorkspaceSwitcher,
 } from "@/features/workspaces"
 import { AiStatusProvider } from "@/shared/ai/ai-status"
+import { getAppSettings } from "@/shared/app-settings"
 import { cn } from "@/shared/lib/utils"
 import { buttonVariants } from "@/shared/ui/button"
 import { SidebarInset, SidebarProvider } from "@/shared/ui/sidebar"
@@ -36,6 +38,12 @@ export default async function AppLayout({
   children: React.ReactNode
 }) {
   const { user, workspace, actions } = await getCurrentWorkspace()
+  const admin = isAdmin(user)
+  // Maintenance mode (admin console): everyone but admins sees the notice
+  // instead of the app; admins see a reminder banner.
+  const { maintenance } = await getAppSettings()
+  if (maintenance && !admin) return <MaintenanceNotice />
+
   const canManageKey = can(actions, "apikey:manage")
   const jar = await cookies()
   // Remember collapsed/expanded across visits (cookie set by the sidebar).
@@ -84,9 +92,11 @@ export default async function AppLayout({
           }
           user={menuUser}
           signOutItem={signOutItem}
+          isAdmin={admin}
         />
         <SidebarInset>
           <AppHeader />
+          {maintenance && <MaintenanceBanner />}
           {!aiReady && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-accent px-6 py-2.5 text-sm text-accent-foreground md:px-8">
               <KeyIcon className="size-4 shrink-0" aria-hidden />

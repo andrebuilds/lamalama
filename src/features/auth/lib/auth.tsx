@@ -6,8 +6,11 @@ import { betterAuth } from "better-auth"
 import { prismaAdapter } from "better-auth/adapters/prisma"
 import { APIError, createAuthMiddleware } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
+import { admin } from "better-auth/plugins/admin"
+import { adminAc, userAc } from "better-auth/plugins/admin/access"
 import { magicLink } from "better-auth/plugins/magic-link"
 
+import { getAppSettings } from "@/shared/app-settings"
 import { env } from "@/shared/config/env"
 import { site } from "@/shared/config/site"
 import { db } from "@/shared/db"
@@ -37,8 +40,7 @@ export const auth = betterAuth({
 
   user: {
     additionalFields: {
-      // Admin access (M11). input: false — sign-up can never set it.
-      role: { type: "string", input: false, defaultValue: "USER" },
+      // `role` and the ban fields come from the admin plugin below.
       // Picked llama mascot (shown in the user menu). Only set through
       // account/actions.ts; an unknown id simply renders no mascot.
       mascot: { type: "string", required: false, input: false },
@@ -72,11 +74,41 @@ export const auth = betterAuth({
   // The profile form (updateProfile) is the only way to change the user:
   // the raw endpoint skips its validation and would accept any image URL.
   // auth.api.updateUser on the server still works.
-  disabledPaths: ["/update-user"],
+  // The admin console only creates, deactivates and reactivates users
+  // (features/admin): every other admin endpoint is off, so no admin can
+  // impersonate, promote, set passwords or delete through the API.
+  disabledPaths: [
+    "/update-user",
+    "/admin/impersonate-user",
+    "/admin/stop-impersonating",
+    "/admin/set-role",
+    "/admin/set-user-password",
+    "/admin/remove-user",
+    "/admin/update-user",
+  ],
 
   databaseHooks: {
     user: {
       create: {
+        // With sign-ups closed (admin console, Security), only users an
+        // admin adds and people with an open invitation get an account.
+        // OAuth and magic links redirect to /sign-in?error=SIGNUPS_CLOSED.
+        before: async (user, ctx) => {
+          const { signupsOpen } = await getAppSettings()
+          if (signupsOpen || ctx?.path === "/admin/create-user") return
+          const invited = await db.invitation.findFirst({
+            where: {
+              email: user.email.toLowerCase(),
+              expiresAt: { gt: new Date() },
+            },
+            select: { id: true },
+          })
+          if (invited) return
+          throw new APIError("FORBIDDEN", {
+            code: "SIGNUPS_CLOSED",
+            message: "Sign-ups are closed.",
+          })
+        },
         // Runs once per person: account linking reuses the existing user.
         // A failed send must not fail the sign-up, so it's only logged.
         after: async (user) => {
@@ -91,6 +123,13 @@ export const auth = betterAuth({
           }
         },
       },
+    },
+    // "Last active" for the admin console: set at sign-in and whenever
+    // Better Auth refreshes the session (at most daily, while the app is
+    // in use), so it costs no write per request.
+    session: {
+      create: { after: async (session) => markActive(session.userId) },
+      update: { after: async (session) => markActive(session.userId) },
     },
   },
 
@@ -129,7 +168,32 @@ export const auth = betterAuth({
         })
       },
     }),
+    // Staff console. Admins are users with role ADMIN or listed in
+    // ADMIN_USER_IDS; new users are always USER. Our roles are uppercase
+    // (UserRole enum), so the plugin's permission sets are mapped to them.
+    // A deactivated (banned) user can't start a session.
+    admin({
+      defaultRole: "USER",
+      adminRoles: ["ADMIN"],
+      adminUserIds: env.ADMIN_USER_IDS,
+      roles: { ADMIN: adminAc, USER: userAc },
+      bannedUserMessage:
+        "This account has been deactivated. Contact support if you think this is a mistake.",
+    }),
     // Must be last: lets Server Actions set auth cookies.
     nextCookies(),
   ],
 })
+
+async function markActive(userId: string | undefined) {
+  if (!userId) return
+  try {
+    await db.user.update({
+      where: { id: userId },
+      data: { lastActiveAt: new Date() },
+    })
+  } catch (error) {
+    // Only a statistic: never fail a sign-in over it.
+    console.warn("Couldn't record last activity", error)
+  }
+}

@@ -57,6 +57,18 @@ const envSchema = z.object({
   // needed for individuals and small teams (see remotion.dev/license).
   REMOTION_LICENSE_KEY: z.string().min(1).optional(),
 
+  // Staff with access to /admin, besides users with role ADMIN in the
+  // database. Comma-separated user ids.
+  ADMIN_USER_IDS: z
+    .string()
+    .optional()
+    .transform((value) =>
+      (value ?? "")
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean)
+    ),
+
   NEXT_PUBLIC_APP_URL: z.url(),
 })
 

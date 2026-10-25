@@ -40,6 +40,13 @@ model User {
   avatarKey     String?
   /// Picked llama mascot id (account/lib/mascots.ts). Better Auth additional field.
   mascot        String?
+  /// Better Auth admin plugin: a deactivated account can't sign in.
+  banned        Boolean   @default(false)
+  banReason     String?
+  banExpires    DateTime?
+  /// Set at sign-in and when Better Auth refreshes the session (at most
+  /// daily, while the app is in use). Not in Better Auth's schema.
+  lastActiveAt  DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -59,6 +66,8 @@ model Session {
   ipAddress String?
   userAgent String?
   userId    String
+  // Admin plugin schema. Impersonation is turned off (auth.tsx), so unused.
+  impersonatedBy String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -109,6 +118,35 @@ model RateLimit {
   lastRequest BigInt
 
   @@map("rate_limits")
+}
+
+// ─── Admin console ──────────────────────────────────────────────────────────
+
+// App-wide switches, one row (id "app"), read by shared/app-settings.
+model AppSetting {
+  id          String   @id @default("app")
+  signupsOpen Boolean  @default(true)
+  maintenance Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@map("app_settings")
+}
+
+// What admins did, as a sentence written when it happened. Rows are only
+// ever inserted. No foreign keys: an entry outlives the users it names.
+model AuditLog {
+  id        String   @id @default(cuid())
+  // e.g. "user.deactivated", "setting.maintenance"
+  action    String
+  // Null for the system itself.
+  actorId   String?
+  actorName String
+  targetId  String?
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("audit_logs")
 }
 
 // ─── Workspaces ─────────────────────────────────────────────────────────────

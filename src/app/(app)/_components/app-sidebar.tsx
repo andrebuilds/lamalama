@@ -24,10 +24,13 @@ export function AppSidebar({
   workspaceSwitcher,
   user,
   signOutItem,
+  isAdmin,
 }: {
   workspaceSwitcher: React.ReactNode
   user: MenuUser
   signOutItem: React.ReactNode
+  /** Shows the Admin item (staff console). */
+  isAdmin: boolean
 }) {
   return (
     <Sidebar collapsible="icon">
@@ -38,7 +41,7 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarSeparator className="mx-4 bg-sidebar-border/60 group-data-[collapsible=icon]:mx-2" />
       <SidebarContent className="px-1 group-data-[collapsible=icon]:px-0">
-        <NavMain />
+        <NavMain isAdmin={isAdmin} />
       </SidebarContent>
       <SidebarSeparator className="mx-4 bg-sidebar-border/60 group-data-[collapsible=icon]:mx-2" />
       <SidebarFooter className="p-3 group-data-[collapsible=icon]:p-2">

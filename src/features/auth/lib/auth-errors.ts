@@ -14,6 +14,11 @@ const messages: Record<string, string> = {
   email_not_found:
     "We couldn’t get an email address from that account. Make your email visible on the provider, or use a magic link instead.",
   state_mismatch: "Your sign-in session expired. Start again from this page.",
+  // Admin console: new accounts are off, or this one was deactivated.
+  SIGNUPS_CLOSED:
+    "New sign-ups are closed right now. If you were invited, use the email address the invitation was sent to.",
+  BANNED_USER:
+    "This account has been deactivated. Contact support if you think this is a mistake.",
 }
 
 const fallback = "Something went wrong while signing you in. Try again."

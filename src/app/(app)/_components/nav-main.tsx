@@ -12,16 +12,17 @@ import {
 } from "@/shared/ui/sidebar"
 import { Spinner } from "@/shared/ui/spinner"
 
-import { isActive, navItems } from "./nav-config"
+import { adminNavItem, isActive, navItems } from "./nav-config"
 
-export function NavMain() {
+export function NavMain({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
+  const items = isAdmin ? [...navItems, adminNavItem] : navItems
 
   return (
     <SidebarGroup>
       <SidebarMenu className="gap-1.5">
-        {navItems.map((item) => (
+        {items.map((item) => (
           <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
               render={

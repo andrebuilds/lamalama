@@ -3,6 +3,7 @@ import {
   FilmIcon,
   LayoutDashboardIcon,
   PaletteIcon,
+  ShieldIcon,
 } from "lucide-react"
 
 /**
@@ -17,6 +18,13 @@ export const navItems = [
   { title: "Brand kits", href: "/brand-kits", icon: PaletteIcon },
 ] as const
 
+/** Staff console; shown after the items above, to admins only. */
+export const adminNavItem = {
+  title: "Admin",
+  href: "/admin",
+  icon: ShieldIcon,
+} as const
+
 /** Top bar titles, most specific path first. */
 const pageTitles: { prefix: string; title: string }[] = [
   { prefix: "/settings/profile", title: "Profile settings" },
@@ -27,6 +35,7 @@ const pageTitles: { prefix: string; title: string }[] = [
   { prefix: "/videos", title: "Videos" },
   { prefix: "/footage", title: "Footage" },
   { prefix: "/brand-kits", title: "Brand kits" },
+  { prefix: "/admin", title: "Admin" },
 ]
 
 export function titleFor(pathname: string) {
