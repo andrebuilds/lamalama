@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- LamaLama is no longer open source: new code is proprietary (see `LICENSE`). The hosted service stays free. Removed the GitHub star counter, the contribution guide, the code of conduct, sponsorship and issue templates; the site, emails, Terms and Privacy Policy no longer describe the code as open source.
 - The footer's author avatar loads through the app's image optimizer, so visitors' browsers no longer contact GitHub.
 - Daily limits per user, across all their workspaces, on new workspaces, invitations, clip uploads and exports (`userLimits` in `src/shared/config/limits.ts`).
 

@@ -44,17 +44,6 @@ const jsonLd = {
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       keywords: site.keywords.join(", "),
-      license: "https://opensource.org/licenses/MIT",
-      author,
-      sameAs: [site.repo],
-    },
-    {
-      "@type": "SoftwareSourceCode",
-      name: site.name,
-      codeRepository: site.repo,
-      programmingLanguage: "TypeScript",
-      runtimePlatform: "Node.js",
-      license: "https://opensource.org/licenses/MIT",
       author,
     },
   ],
@@ -72,7 +61,7 @@ export default function HomePage() {
       />
       <Badge variant="outline" className="h-auto gap-1.5 px-3 py-2">
         <SparklesIcon className="size-3.5" />
-        Open source · Built for founders who ship fast
+        Free · Built for founders who ship fast
       </Badge>
       <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
         {site.tagline}

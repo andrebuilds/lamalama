@@ -8,7 +8,6 @@ import {
   Hr,
   Html,
   Img,
-  Link,
   Preview,
   Row,
   Section,
@@ -62,7 +61,6 @@ const styles = {
     fontWeight: 500,
     padding: "10px 16px",
   },
-  link: { color: "#15171C", textDecoration: "underline" },
   muted: { color: "#5B6170", fontSize: "12px", lineHeight: "18px" },
 } as const
 
@@ -119,7 +117,7 @@ export function WelcomeEmail({ name }: { name?: string | null }) {
           <Text style={styles.text}>
             {site.name} turns screen recordings into product videos that sell:
             launches, feature announcements, walkthroughs and social clips.
-            Everything runs in your browser, and it’s free and open source.
+            Everything runs in your browser, and it’s free.
           </Text>
           <Text style={{ ...styles.text, margin: "16px 0 0" }}>
             Here’s how to make your first video:
@@ -143,12 +141,7 @@ export function WelcomeEmail({ name }: { name?: string | null }) {
           </Button>
           <Hr style={{ borderColor: "#D5D9E0", margin: "24px 0" }} />
           <Text style={styles.muted}>
-            Questions or ideas? Just reply to this email. {site.name} is open
-            source:{" "}
-            <Link href={site.repo} style={styles.link}>
-              star it, report bugs or contribute on GitHub
-            </Link>
-            .
+            Questions, ideas or found a bug? Just reply to this email.
           </Text>
           <Text style={styles.muted}>
             You’re getting this email because you just created a {site.name}{" "}

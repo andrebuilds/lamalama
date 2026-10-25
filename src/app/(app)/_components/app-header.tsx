@@ -10,8 +10,8 @@ import { titleFor } from "./nav-config"
 import { LlamaRain } from "./llama-rain"
 
 // The user menu lives only in the sidebar footer; the header keeps the
-// page title plus global actions (GitHub stars, theme).
-export function AppHeader({ actions }: { actions?: React.ReactNode }) {
+// page title plus global actions (llama rain, theme).
+export function AppHeader() {
   const pathname = usePathname()
 
   return (
@@ -24,11 +24,6 @@ export function AppHeader({ actions }: { actions?: React.ReactNode }) {
       <span className="text-sm font-medium">{titleFor(pathname)}</span>
       <div className="ml-auto flex items-center gap-1">
         <LlamaRain />
-        <Separator
-          orientation="vertical"
-          className="mx-1.5 data-vertical:h-4 data-vertical:self-auto"
-        />
-        {actions}
         <Separator
           orientation="vertical"
           className="mx-1.5 data-vertical:h-4 data-vertical:self-auto"

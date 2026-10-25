@@ -16,7 +16,6 @@ import {
 import { AiStatusProvider } from "@/shared/ai/ai-status"
 import { cn } from "@/shared/lib/utils"
 import { buttonVariants } from "@/shared/ui/button"
-import { GitHubLink } from "@/shared/ui/github-link"
 import { SidebarInset, SidebarProvider } from "@/shared/ui/sidebar"
 
 import { AppHeader } from "./_components/app-header"
@@ -87,7 +86,7 @@ export default async function AppLayout({
           signOutItem={signOutItem}
         />
         <SidebarInset>
-          <AppHeader actions={<GitHubLink />} />
+          <AppHeader />
           {!aiReady && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-accent px-6 py-2.5 text-sm text-accent-foreground md:px-8">
               <KeyIcon className="size-4 shrink-0" aria-hidden />

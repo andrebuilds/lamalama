@@ -8,15 +8,14 @@
 
 **Your product, in videos that show it off.**
 
-An open-source, in-browser video editor for product videos. Record or upload your app,
+A free, in-browser video editor for product videos. Record or upload your app,
 let the AI direct the first cut, polish it in a real editor, then export an MP4 or share a link.
 
-[Website](https://lamalama.video) · [Report a bug](https://github.com/andrebuilds/lamalama/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/andrebuilds/lamalama/issues/new?template=feature_request.yml) · [Contributing](CONTRIBUTING.md) · [Sponsor](https://github.com/sponsors/andrebuilds)
+[Website](https://lamalama.video)
 
 [![CI](https://github.com/andrebuilds/lamalama/actions/workflows/ci.yml/badge.svg)](https://github.com/andrebuilds/lamalama/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Sponsor](https://img.shields.io/github/sponsors/andrebuilds?label=Sponsor&logo=GitHub-Sponsors&color=ea4aaa)](https://github.com/sponsors/andrebuilds)
+
+> **Proprietary software.** This repository is private and confidential. See [LICENSE](LICENSE).
 
 <br>
 
@@ -93,7 +92,7 @@ ffmpeg and ffprobe are installed from npm; Remotion downloads its headless Chrom
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/andrebuilds/lamalama.git
+git clone https://github.com/andrebuilds/lamalama.git   # private: needs access
 cd lamalama
 npm install                  # also generates the Prisma client
 cp .env.example .env         # then fill it in, see "Configuration" below
@@ -187,7 +186,16 @@ prisma/         # schema.prisma + migrations
 tests/e2e/      # Playwright tests
 ```
 
-The architecture rules are summarised in [CONTRIBUTING.md](CONTRIBUTING.md#architecture-in-one-minute).
+The architecture rules, in one minute:
+
+- Code is organised **by feature** (`src/features/<feature>`), not by layer.
+- `src/app` holds **thin routes only**: read params, check auth, render feature components.
+- Other code imports a feature **only through its `index.ts`** (or its browser-safe `client.ts`, or its UI-free `server.ts` from code the job worker loads). ESLint enforces this.
+- `src/shared` is feature-agnostic and must never import from `src/features`.
+- Business rules live in `service.ts`; server actions stay thin: validate → authorise → call the service → revalidate.
+- Every server action and route that touches workspace data starts with `requireWorkspaceAccess("<permission>")` and scopes its queries by the returned workspace id. Pages read `actions` from `getCurrentWorkspace()` and hide what the user can't do with `can(actions, "<permission>")`. Permissions live in `src/features/workspaces/lib/permissions.ts`.
+- Validate every input at the boundary with Zod.
+- No secrets, limits or provider names hardcoded in feature code: limits live in `src/shared/config/limits.ts`, providers behind adapters in `src/shared`.
 
 Add shadcn components with `npx shadcn@latest add <name>` — they land in `src/shared/ui`.
 
@@ -208,7 +216,7 @@ npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prism
 npx prisma migrate deploy && npx prisma generate
 ```
 
-## Self-hosting
+## Deployment
 
 LamaLama runs as two Node processes:
 
@@ -217,26 +225,14 @@ LamaLama runs as two Node processes:
 
 Both read the same environment variables, including the same `APP_ENCRYPTION_KEY`. Run `npm run db:deploy` on each release.
 
-The Privacy Policy, Terms and Cookie Policy (`/privacy`, `/terms`, `/cookies`) describe the hosted service at lamalama.video. If you run a public instance, you are the one responsible for it: rewrite them for your own service, starting from the facts in `src/features/legal/lib/legal.ts` (controller, contact email, cookies, providers).
-
 ## Remotion licence
 
-LamaLama's own code is MIT-licensed, but video rendering uses [Remotion](https://www.remotion.dev), which has its **own licence**: it is free for individuals and companies of up to 3 people; larger companies need a [company licence](https://www.remotion.dev/license) (set `REMOTION_LICENSE_KEY`). Check which applies to you before deploying LamaLama commercially.
+Video rendering uses [Remotion](https://www.remotion.dev), which has its **own licence**: it is free for individuals and companies of up to 3 people; larger companies need a [company licence](https://www.remotion.dev/license) (set `REMOTION_LICENSE_KEY`). Check it still applies as the team grows.
 
-## Contributing
+## Security
 
-Contributions are welcome — bug reports, ideas, docs and code. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and note that this project follows a [Code of Conduct](CODE_OF_CONDUCT.md).
-
-Found a security issue? Please **don't** open a public issue — see [SECURITY.md](SECURITY.md).
-
-## Support the project
-
-LamaLama is free and open source. If it saves you time, you can support its development through [GitHub Sponsors](https://github.com/sponsors/andrebuilds) — every contribution helps keep the llamas running.
-
-## Author
-
-Created and maintained by **Andrea D'Ambrosio** — [@andrebuilds](https://github.com/andrebuilds).
+Security reports go to **security@lamalama.video** — see [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Andrea D'Ambrosio
+Proprietary. © 2026 Andrea D'Ambrosio. All rights reserved. See [LICENSE](LICENSE).

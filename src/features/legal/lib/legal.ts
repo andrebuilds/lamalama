@@ -5,7 +5,7 @@ import { site } from "@/shared/config/site"
  * a provider or a new kind of data, update this file and `updated`.
  */
 export const legal = {
-  updated: "10 October 2026",
+  updated: "25 October 2026",
   controller: site.author.name,
   country: "Italy",
   email: "legal@lamalama.video",
