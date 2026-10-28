@@ -117,7 +117,8 @@ async function main() {
     }
     response.writeHead(404).end()
   })
-  server.listen(env.WORKER_PORT)
+  // "::" takes IPv4 and IPv6: Railway's private network can be IPv6-only.
+  server.listen(env.WORKER_PORT, "::")
 
   await wake("start")
   console.info(

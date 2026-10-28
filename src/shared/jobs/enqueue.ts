@@ -26,17 +26,34 @@ function sender() {
   return started
 }
 
+// A missed wake leaves the job waiting for the 6-hour backstop, so a
+// hiccup (worker restarting, private DNS not ready) gets a few more tries.
+const wakeRetriesMs = [2_000, 10_000, 30_000]
+
 /** Wakes the worker, which sleeps while the queue is empty. Never throws. */
 function wakeWorker() {
-  void fetch(env.WORKER_WAKE_URL, {
-    method: "POST",
-    signal: AbortSignal.timeout(5000),
-  }).catch((error: unknown) =>
-    console.warn(
-      `[jobs] couldn't wake the worker at ${env.WORKER_WAKE_URL}; it checks the queue every 6 hours`,
-      error
-    )
-  )
+  void (async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetch(env.WORKER_WAKE_URL, {
+          method: "POST",
+          signal: AbortSignal.timeout(5000),
+        })
+        if (response.ok) return
+        throw new Error(`HTTP ${response.status}`)
+      } catch (error) {
+        const retryMs = wakeRetriesMs[attempt]
+        if (retryMs === undefined) {
+          console.warn(
+            `[jobs] couldn't wake the worker at ${env.WORKER_WAKE_URL}; it checks the queue every 6 hours`,
+            error
+          )
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, retryMs))
+      }
+    }
+  })()
 }
 
 /**
