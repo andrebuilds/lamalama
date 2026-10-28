@@ -67,7 +67,8 @@ describe("marker schemas", () => {
 
   it("defaults recorded marks to none", () => {
     expect(
-      completeUploadSchema.parse({ footageId: "f" }).recordedMarksMs
+      completeUploadSchema.parse({ footageId: "f", uploadId: "u" })
+        .recordedMarksMs
     ).toEqual([])
   })
 })

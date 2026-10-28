@@ -57,38 +57,68 @@ describe.runIf(hasStorage)("file storage (Neon)", () => {
     ).resolves.toBeUndefined()
   })
 
-  async function postUpload(
-    upload: { url: string; fields: Record<string, string> },
-    body: Uint8Array<ArrayBuffer>,
-    type: string
-  ) {
-    const form = new FormData()
-    for (const [name, value] of Object.entries(upload.fields)) {
-      form.set(name, value)
-    }
-    form.set("file", new Blob([body], { type }))
-    return fetch(upload.url, { method: "POST", body: form })
-  }
+  const put = (url: string, size: number) =>
+    fetch(url, { method: "PUT", body: new Uint8Array(size) })
 
-  it("takes a signed browser upload and refuses one over the size limit", async () => {
+  it("takes a browser upload in parts, each capped at its signed length", async () => {
     const folder = `workspaces/test/storage-check/${randomUUID()}/`
     const key = `${folder}clip.mp4`
-    const upload = await storage.signedFileUpload(key, {
-      maxBytes: 16,
+    const sizeBytes = storage.UPLOAD_PART_BYTES + 16
+    try {
+      const upload = await storage.startMultipartUpload(key, {
+        sizeBytes,
+        contentType: "video/mp4",
+        expiresInSeconds: 60,
+      })
+      expect(upload.parts.map((part) => part.number)).toEqual([1, 2])
+      const [first, last] = upload.parts
+
+      expect((await put(last.url, 17)).ok).toBe(false)
+      expect((await put(first.url, storage.UPLOAD_PART_BYTES)).ok).toBe(true)
+      expect((await put(last.url, 16)).ok).toBe(true)
+
+      expect(
+        await storage.completeMultipartUpload(key, upload.uploadId, sizeBytes)
+      ).toBe(true)
+      expect(await storage.fileSize(key)).toBe(sizeBytes)
+    } finally {
+      await storage.deleteFolder(folder)
+    }
+    expect(await storage.fileSize(key)).toBeNull()
+  })
+
+  it("won't join an upload with a part missing", async () => {
+    const folder = `workspaces/test/storage-check/${randomUUID()}/`
+    const key = `${folder}clip.mp4`
+    const sizeBytes = storage.UPLOAD_PART_BYTES + 16
+    try {
+      const upload = await storage.startMultipartUpload(key, {
+        sizeBytes,
+        contentType: "video/mp4",
+        expiresInSeconds: 60,
+      })
+      await put(upload.parts[0].url, storage.UPLOAD_PART_BYTES)
+
+      expect(
+        await storage.completeMultipartUpload(key, upload.uploadId, sizeBytes)
+      ).toBe(false)
+      expect(await storage.fileSize(key)).toBeNull()
+    } finally {
+      await storage.deleteFolder(folder)
+    }
+  })
+
+  it("drops unfinished uploads with their folder", async () => {
+    const folder = `workspaces/test/storage-check/${randomUUID()}/`
+    const upload = await storage.startMultipartUpload(`${folder}clip.mp4`, {
+      sizeBytes: 16,
       contentType: "video/mp4",
       expiresInSeconds: 60,
     })
-
-    const tooBig = await postUpload(upload, new Uint8Array(17), "video/mp4")
-    expect(tooBig.ok).toBe(false)
-    expect(await storage.fileSize(key)).toBeNull()
-
-    const ok = await postUpload(upload, new Uint8Array(16), "video/mp4")
-    expect(ok.ok).toBe(true)
-    expect(await storage.fileSize(key)).toBe(16)
+    expect((await put(upload.parts[0].url, 16)).ok).toBe(true)
 
     await storage.deleteFolder(folder)
-    expect(await storage.fileSize(key)).toBeNull()
+    expect(await storage.abortUnfinishedUploads(folder)).toBe(0)
   })
 
   it("streams files between storage and disk", async () => {

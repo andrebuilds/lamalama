@@ -48,6 +48,8 @@ export type RequestUploadInput = z.infer<typeof requestUploadSchema>
 
 export const completeUploadSchema = z.object({
   footageId: idSchema,
+  /** The multipart upload requestFootageUpload opened. */
+  uploadId: z.string().min(1).max(1024),
   /** Moments marked with "Mark moment" while recording, from the start. */
   recordedMarksMs: z
     .array(z.number().int().min(0))

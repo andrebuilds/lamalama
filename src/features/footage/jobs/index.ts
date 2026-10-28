@@ -5,6 +5,7 @@ import "server-only"
 import { handle, type MaintenanceTask } from "@/shared/jobs/worker"
 
 import { enqueue } from "@/shared/jobs"
+import { abortUnfinishedUploads } from "@/shared/storage"
 
 import { failStaleUploads, stuckAnalyses } from "../service"
 import { analyzeFootage } from "./analyze-footage"
@@ -18,7 +19,7 @@ export const footageJobs = [
 
 export const footageMaintenance: MaintenanceTask[] = [
   {
-    // Signed uploads last an hour; after 3 an unfinished one is abandoned.
+    // Signed uploads last two hours; after 3 an unfinished one is abandoned.
     name: "footage.fail-stale-uploads",
     everyMs: 15 * 60 * 1000,
     run: async () => {
@@ -27,6 +28,20 @@ export const footageMaintenance: MaintenanceTask[] = [
       )
       if (count > 0)
         console.info(`[maintenance] failed ${count} stale upload(s)`)
+    },
+  },
+  {
+    // Parts of an abandoned upload (closed tab, lost connection) take space
+    // but never become a file: drop them once no one can finish them.
+    name: "footage.abort-unfinished-uploads",
+    everyMs: 60 * 60 * 1000,
+    run: async () => {
+      const count = await abortUnfinishedUploads(
+        "",
+        new Date(Date.now() - 6 * 60 * 60 * 1000)
+      )
+      if (count > 0)
+        console.info(`[maintenance] dropped ${count} unfinished upload(s)`)
     },
   },
   {

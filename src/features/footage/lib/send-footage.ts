@@ -9,10 +9,10 @@ import type { RecordingInfo } from "./recording"
 import { uploadToStorage } from "./upload-to-storage"
 
 /**
- * The whole upload, for files and recordings: ask for a signed upload,
- * send the file to storage, then confirm so the worker starts. If sending
- * fails, the half-made clip is removed. Returns the new clip's id, or an
- * error message.
+ * The whole upload, for files and recordings: open a multipart upload, send
+ * the file to storage in parts, then confirm so the server joins them and
+ * the worker starts. If sending fails, the half-made clip (and any parts
+ * already sent) is removed. Returns the new clip's id, or an error message.
  */
 export async function sendFootage(input: {
   kitId: string
@@ -37,6 +37,9 @@ export async function sendFootage(input: {
   if (!requested.ok) return { error: requested.error.message }
   const { footageId, upload } = requested.data
 
+  // Closing the tab mid-upload would lose it: ask first.
+  const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+  window.addEventListener("beforeunload", warn)
   try {
     await uploadToStorage(upload, input.file, {
       onProgress: input.onProgress,
@@ -50,10 +53,13 @@ export async function sendFootage(input: {
     return {
       error: "The upload was interrupted. Check your connection and try again.",
     }
+  } finally {
+    window.removeEventListener("beforeunload", warn)
   }
 
   const completed = await completeFootageUpload({
     footageId,
+    uploadId: upload.uploadId,
     recordedMarksMs: input.recordedMarksMs ?? [],
     recording: input.recording,
   })

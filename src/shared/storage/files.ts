@@ -9,9 +9,10 @@ import { Files } from "files-sdk"
 import { neon } from "files-sdk/neon"
 
 import { env } from "@/shared/config/env"
-import { AppError } from "@/shared/lib/errors"
 
+import { storageFailed } from "./errors"
 import { MEDIA_BUCKET } from "./keys"
+import { abortUnfinishedUploads } from "./multipart"
 import { createUrlCache } from "./url-cache"
 
 /** Signed download links last this long unless a caller asks for less. */
@@ -31,14 +32,6 @@ const files = () =>
       secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
     }),
   }))
-
-function storageFailed(cause: unknown): AppError {
-  return new AppError(
-    "PROVIDER_FAILED",
-    "We couldn't reach file storage. Try again in a moment.",
-    { cause }
-  )
-}
 
 /** Stores a file in the private media bucket. Keys come from workspaceFileKey. */
 export async function putFile(
@@ -78,32 +71,6 @@ export async function deleteFile(key: string) {
   }
 }
 
-/**
- * A signed browser upload (HTML form POST) straight to the bucket. Storage
- * enforces the size range and content type, so the file never passes
- * through our server and can't exceed `maxBytes`.
- */
-export async function signedFileUpload(
-  key: string,
-  options: { maxBytes: number; contentType: string; expiresInSeconds: number }
-) {
-  let signed: Awaited<ReturnType<Files["signedUploadUrl"]>>
-  try {
-    signed = await files().signedUploadUrl(key, {
-      expiresIn: options.expiresInSeconds,
-      contentType: options.contentType,
-      maxSize: options.maxBytes,
-    })
-  } catch (error) {
-    throw storageFailed(error)
-  }
-  // maxSize always yields a POST policy; a PUT would have no size limit.
-  if (signed.method !== "POST") {
-    throw new Error("Expected a size-limited POST upload")
-  }
-  return { url: signed.url, fields: signed.fields }
-}
-
 /** The stored file's size in bytes, or null if there's no such file. */
 export async function fileSize(key: string) {
   try {
@@ -114,9 +81,13 @@ export async function fileSize(key: string) {
   }
 }
 
-/** Deletes every file whose key starts with `prefix` (a folder, ending "/"). */
+/**
+ * Deletes every file whose key starts with `prefix` (a folder, ending "/"),
+ * and drops any upload still in progress there.
+ */
 export async function deleteFolder(prefix: string) {
   if (!prefix.endsWith("/")) throw new Error("A folder prefix ends with /")
+  await abortUnfinishedUploads(prefix)
   try {
     let cursor: string | undefined
     do {

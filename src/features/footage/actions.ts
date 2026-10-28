@@ -12,7 +12,13 @@ import { enqueue } from "@/shared/jobs"
 import { AppError } from "@/shared/lib/errors"
 import { err, ok, toResultError, type Result } from "@/shared/lib/result"
 import { consumeRateLimit } from "@/shared/rate-limit"
-import { deleteFolder, fileSize, signedFileUpload } from "@/shared/storage"
+import {
+  completeMultipartUpload,
+  deleteFolder,
+  fileSize,
+  startMultipartUpload,
+  type MultipartUpload,
+} from "@/shared/storage"
 
 import { analyzeFootageJob, processFootageJob } from "./jobs/definitions"
 import { aimAt } from "./lib/aim"
@@ -60,13 +66,14 @@ function refreshFootage(kitId?: string) {
 
 export type FootageUpload = {
   footageId: string
-  /** Signed form POST to storage: send `fields` then the file as "file". */
-  upload: { url: string; fields: Record<string, string> }
+  /** Signed PUTs to storage, one per slice of the file (see uploadToStorage). */
+  upload: MultipartUpload
 }
 
 /**
- * Step 1 of an upload: checks the plan's limits, creates the clip and signs
- * a browser upload straight to storage, capped at the declared size.
+ * Step 1 of an upload: checks the plan's limits, creates the clip and opens
+ * a multipart upload straight to storage, each part signed at its exact
+ * length so the file can't exceed the declared size.
  */
 export async function requestFootageUpload(
   input: unknown
@@ -86,10 +93,12 @@ export async function requestFootageUpload(
       workspace.id,
       parsed.data
     )
-    const upload = await signedFileUpload(originalKey, {
-      maxBytes: parsed.data.sizeBytes,
+    // Two hours: a 1 GB clip on a slow 2 Mbit/s uplink still makes it, and
+    // it's done well before the stale-upload sweep (3 hours) gives up on it.
+    const upload = await startMultipartUpload(originalKey, {
+      sizeBytes: parsed.data.sizeBytes,
       contentType: parsed.data.contentType,
-      expiresInSeconds: 60 * 60,
+      expiresInSeconds: 2 * 60 * 60,
     })
 
     refreshFootage(parsed.data.kitId)
@@ -101,8 +110,8 @@ export async function requestFootageUpload(
 }
 
 /**
- * Step 2: the browser says the upload finished. Checks the file really
- * arrived at the declared size, then queues processing.
+ * Step 2: the browser says every part is sent. Joins them into the file,
+ * checks it arrived at the declared size, then queues processing.
  */
 export async function completeFootageUpload(
   input: unknown
@@ -110,13 +119,16 @@ export async function completeFootageUpload(
   try {
     const parsed = completeUploadSchema.safeParse(input)
     if (!parsed.success) throw invalid(parsed.error, "Check the upload.")
-    const { footageId, recordedMarksMs, recording } = parsed.data
+    const { footageId, uploadId, recordedMarksMs, recording } = parsed.data
 
     const { workspace } = await requireWorkspaceAccess("footage:upload")
     const clip = await service.getUploadingFootage(workspace.id, footageId)
     if (clip) {
+      // Missing or wrong-sized parts are dropped and leave no file. A repeat
+      // call finds the upload already joined: the size check decides.
+      await completeMultipartUpload(clip.originalKey, uploadId, clip.sizeBytes)
       const size = await fileSize(clip.originalKey)
-      if (size === null || size === 0 || size > clip.sizeBytes) {
+      if (size !== clip.sizeBytes) {
         const message = "The upload didn’t finish. Upload the clip again."
         await service.failFootage(footageId, message)
         throw new AppError("VALIDATION", message)

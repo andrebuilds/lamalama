@@ -1,7 +1,7 @@
 /**
  * Lets browsers on the app's origin upload straight to the media bucket
- * (signed POST) and read files. Idempotent; run once per Neon branch (and
- * again when the app's URL changes):
+ * (signed multipart PUTs) and read files. Idempotent; run once per Neon
+ * branch (and again when the app's URL changes):
  *
  *   npm run storage:cors                      # NEXT_PUBLIC_APP_URL + e2e server
  *   npm run storage:cors -- https://app.example.com
@@ -10,9 +10,9 @@
  * Neon creates the bucket from neon.ts; `--create-bucket` is for S3
  * emulators, which start empty.
  *
- * Neon manages bucket CORS itself (open to every origin) and rejects
- * PutBucketCors. When a store refuses the write, the script checks that the
- * existing rules already let the app through instead of failing.
+ * Some stores manage bucket CORS themselves and reject PutBucketCors. When
+ * a store refuses the write, the script checks that the existing rules
+ * already let the app through instead of failing.
  */
 import {
   CreateBucketCommand,
@@ -54,7 +54,7 @@ if (createBucket) {
   if (!exists) await s3.send(new CreateBucketCommand({ Bucket: bucket }))
 }
 
-const methods = ["POST", "GET", "HEAD"]
+const methods = ["PUT", "GET", "HEAD"]
 
 const rejected = await s3
   .send(

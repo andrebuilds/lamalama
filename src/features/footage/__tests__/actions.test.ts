@@ -20,12 +20,14 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 const enqueue = vi.fn()
 vi.mock("@/shared/jobs", () => ({ enqueue }))
 
-const signedFileUpload = vi.fn()
+const startMultipartUpload = vi.fn()
+const completeMultipartUpload = vi.fn()
 const fileSize = vi.fn()
 const deleteFolder = vi.fn()
 vi.mock("@/shared/storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/storage")>()),
-  signedFileUpload,
+  startMultipartUpload,
+  completeMultipartUpload,
   fileSize,
   deleteFolder,
 }))
@@ -57,10 +59,12 @@ describe.runIf(hasDatabase)("footage actions", () => {
 
   beforeEach(() => {
     requireUser.mockResolvedValue({ user: { id: userId, name: "Ada" } })
-    signedFileUpload.mockResolvedValue({
-      url: "https://storage.example/media",
-      fields: { key: "k", Policy: "p" },
+    startMultipartUpload.mockResolvedValue({
+      uploadId: "upload-1",
+      partBytes: 16 * 1024 * 1024,
+      parts: [{ number: 1, url: "https://storage.example/media/part-1" }],
     })
+    completeMultipartUpload.mockResolvedValue(true)
     fileSize.mockResolvedValue(1_000)
     deleteFolder.mockResolvedValue(undefined)
     enqueue.mockResolvedValue("job-1")
@@ -95,20 +99,23 @@ describe.runIf(hasDatabase)("footage actions", () => {
     return result.data.footageId
   }
 
-  it("signs an upload capped at the declared size", async () => {
+  const complete = (footageId: string, extra: Record<string, unknown> = {}) =>
+    actions.completeFootageUpload({ footageId, uploadId: "upload-1", ...extra })
+
+  it("opens an upload capped at the declared size", async () => {
     const result = await request()
 
     expect(result).toMatchObject({
       ok: true,
-      data: { upload: { url: "https://storage.example/media" } },
+      data: { upload: { uploadId: "upload-1" } },
     })
     const clip = await db.footage.findFirstOrThrow({
       where: { brandKitId: kitId },
     })
-    expect(signedFileUpload).toHaveBeenCalledWith(clip.originalKey, {
-      maxBytes: 1_000,
+    expect(startMultipartUpload).toHaveBeenCalledWith(clip.originalKey, {
+      sizeBytes: 1_000,
       contentType: "video/mp4",
-      expiresInSeconds: 3600,
+      expiresInSeconds: 2 * 60 * 60,
     })
   })
 
@@ -120,7 +127,7 @@ describe.runIf(hasDatabase)("footage actions", () => {
         message: "Upload an MP4, MOV or WebM video.",
       },
     })
-    expect(signedFileUpload).not.toHaveBeenCalled()
+    expect(startMultipartUpload).not.toHaveBeenCalled()
   })
 
   it("refuses viewers", async () => {
@@ -135,25 +142,27 @@ describe.runIf(hasDatabase)("footage actions", () => {
     })
   })
 
-  it("queues processing once the file has arrived", async () => {
+  it("joins the parts and queues processing once the file has arrived", async () => {
     const footageId = await uploaded()
 
-    const result = await actions.completeFootageUpload({
-      footageId,
-      recordedMarksMs: [1500],
-    })
+    const result = await complete(footageId, { recordedMarksMs: [1500] })
 
     expect(result).toEqual({ ok: true, data: null })
+    const clip = await db.footage.findUniqueOrThrow({
+      where: { id: footageId },
+      include: { markers: true },
+    })
+    expect(completeMultipartUpload).toHaveBeenCalledWith(
+      clip.originalKey,
+      "upload-1",
+      1_000
+    )
     const { processFootageJob } = await import("../jobs/definitions")
     expect(enqueue).toHaveBeenCalledWith(
       processFootageJob,
       { footageId },
       { singletonKey: footageId }
     )
-    const clip = await db.footage.findUniqueOrThrow({
-      where: { id: footageId },
-      include: { markers: true },
-    })
     expect(clip.status).toBe("PROCESSING")
     expect(clip.markers).toMatchObject([{ atMs: 1500, source: "MANUAL" }])
   })
@@ -161,20 +170,22 @@ describe.runIf(hasDatabase)("footage actions", () => {
   it("doesn't queue twice when the browser repeats itself", async () => {
     const footageId = await uploaded()
 
-    await actions.completeFootageUpload({ footageId })
-    await actions.completeFootageUpload({ footageId })
+    await complete(footageId)
+    await complete(footageId)
 
     expect(enqueue).toHaveBeenCalledTimes(1)
   })
 
   it.each([
     ["missing", null],
+    ["smaller than declared", 600],
     ["bigger than declared", 5_000],
   ])("fails the clip when the stored file is %s", async (_label, size) => {
     const footageId = await uploaded()
+    completeMultipartUpload.mockResolvedValue(false)
     fileSize.mockResolvedValue(size)
 
-    expect(await actions.completeFootageUpload({ footageId })).toMatchObject({
+    expect(await complete(footageId)).toMatchObject({
       ok: false,
       error: { message: "The upload didn’t finish. Upload the clip again." },
     })
