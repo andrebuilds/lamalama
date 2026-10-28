@@ -94,11 +94,14 @@ function sleepIfIdle() {
   return step(async () => {
     if (!awake || activity.running > 0) return
     if (Date.now() - activity.lastAt < idleMs) return
-    const queues = await awake.boss.getQueues(
-      registrations.map((r) => r.job.name)
+    // Asks the job table itself: getQueues' counts are a cache the monitor
+    // refreshes now and then, and can read 0 with a job waiting. Queued
+    // includes retries waiting out their backoff; active ones are ours.
+    const { boss } = awake
+    const waiting = await Promise.all(
+      registrations.map((r) => boss.findJobs(r.job.name, { queued: true }))
     )
-    // Queued includes retries waiting out their backoff.
-    if (queues.some((q) => q.queuedCount + q.activeCount > 0)) return
+    if (waiting.some((jobs) => jobs.length > 0)) return
     await sleep()
     wakeIn(backstopMs, "periodic check")
     console.info("[worker] queue empty: sleeping until woken")
