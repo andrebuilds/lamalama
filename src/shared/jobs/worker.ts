@@ -28,16 +28,25 @@ export function handle<T>(
   return { job, handler }
 }
 
+/** Jobs running right now and when one last started or ended. */
+export type JobActivity = { running: number; lastAt: number }
+
 /**
  * Starts pg-boss with maintenance on and runs each registered job, one at a
  * time per queue. A thrown error fails the attempt; pg-boss retries it with
  * backoff up to the job's retryLimit. Returns the boss so callers can stop it.
+ * Pass `activity` to have it updated as jobs start and end.
  */
 export async function startWorkers(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a list of jobs with different payload types
   registrations: RegisteredJob<any>[],
-  options: { boss?: PgBoss; pollingIntervalSeconds?: number } = {}
+  options: {
+    boss?: PgBoss
+    pollingIntervalSeconds?: number
+    activity?: JobActivity
+  } = {}
 ) {
+  const activity = options.activity ?? { running: 0, lastAt: Date.now() }
   const boss = options.boss ?? createBoss({ max: 5, supervise: true })
   if (!options.boss) await boss.start()
 
@@ -53,6 +62,8 @@ export async function startWorkers(
         if (!item) return
         const data = job.schema.parse(item.data)
         const started = Date.now()
+        activity.running++
+        activity.lastAt = started
         console.info(`[job] ${job.name} ${item.id} started`)
         try {
           await handler(data, {
@@ -66,6 +77,9 @@ export async function startWorkers(
         } catch (error) {
           console.error(`[job] ${job.name} ${item.id} failed`, error)
           throw error
+        } finally {
+          activity.running--
+          activity.lastAt = Date.now()
         }
       }
     )

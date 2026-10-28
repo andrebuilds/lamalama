@@ -2,10 +2,18 @@ import "server-only"
 
 import type { PgBoss } from "pg-boss"
 
+import { env } from "@/shared/config/env"
+
 import { createBoss, ensureQueue } from "./boss"
 import type { JobDefinition } from "./define"
 
+// A started pg-boss reads its queue list every minute, which keeps Neon
+// from scaling to zero: the sender stops after a minute with nothing sent.
+const senderIdleMs = 60 * 1000
+
 let started: Promise<PgBoss> | undefined
+let sending = 0
+let idleTimer: ReturnType<typeof setTimeout> | undefined
 
 /** The app's sender: small pool, no maintenance (the worker does that). */
 function sender() {
@@ -16,6 +24,19 @@ function sender() {
       throw error
     })
   return started
+}
+
+/** Wakes the worker, which sleeps while the queue is empty. Never throws. */
+function wakeWorker() {
+  void fetch(env.WORKER_WAKE_URL, {
+    method: "POST",
+    signal: AbortSignal.timeout(5000),
+  }).catch((error: unknown) =>
+    console.warn(
+      `[jobs] couldn't wake the worker at ${env.WORKER_WAKE_URL}; it checks the queue every 6 hours`,
+      error
+    )
+  )
 }
 
 /**
@@ -30,16 +51,34 @@ export async function enqueue<T>(
   options: { singletonKey?: string } = {}
 ) {
   const payload = job.schema.parse(data)
-  const boss = await sender()
-  await ensureQueue(boss, job)
-  return boss.send(job.name, payload as object, {
-    singletonKey: options.singletonKey,
-  })
+  clearTimeout(idleTimer)
+  sending++
+  try {
+    const boss = await sender()
+    await ensureQueue(boss, job)
+    const id = await boss.send(job.name, payload as object, {
+      singletonKey: options.singletonKey,
+    })
+    wakeWorker()
+    return id
+  } finally {
+    if (--sending === 0) {
+      idleTimer = setTimeout(() => {
+        closeJobSender().catch((error: unknown) =>
+          console.error("[jobs] failed to stop the sender", error)
+        )
+      }, senderIdleMs)
+      idleTimer.unref()
+    }
+  }
 }
 
-/** Closes the sender's connections (tests, shutdown). */
+/** Closes the sender's connections (tests, shutdown, idle). */
 export async function closeJobSender() {
-  const boss = await started
+  clearTimeout(idleTimer)
+  // Detach first: an enqueue from here on starts a fresh sender.
+  const closing = started
   started = undefined
+  const boss = await closing
   await boss?.stop({ graceful: false })
 }

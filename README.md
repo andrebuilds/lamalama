@@ -225,6 +225,8 @@ LamaLama runs as two Node processes:
 
 Both read the same environment variables, including the same `APP_ENCRYPTION_KEY`. Run `npm run db:deploy` on each release.
 
+The worker sleeps while the queue is empty so Neon can scale to zero, and the app wakes it with a `POST /wake` after queueing a job. Point the app's `WORKER_WAKE_URL` at the worker's `WORKER_PORT` (default 8787) on the private network, e.g. `http://<worker-service>.railway.internal:8787/wake`, and don't expose that port publicly.
+
 ## Remotion licence
 
 Video rendering uses [Remotion](https://www.remotion.dev), which has its **own licence**: it is free for individuals and companies of up to 3 people; larger companies need a [company licence](https://www.remotion.dev/license) (set `REMOTION_LICENSE_KEY`). Check it still applies as the team grows.

@@ -57,6 +57,12 @@ const envSchema = z.object({
   // needed for individuals and small teams (see remotion.dev/license).
   REMOTION_LICENSE_KEY: z.string().min(1).optional(),
 
+  // The worker sleeps while the queue is empty, so Neon can scale to zero.
+  // It listens on WORKER_PORT; the app POSTs to WORKER_WAKE_URL after
+  // queueing a job (on Railway: http://<worker>.railway.internal:8787/wake).
+  WORKER_PORT: z.coerce.number().int().positive().default(8787),
+  WORKER_WAKE_URL: z.url().default("http://localhost:8787/wake"),
+
   // Staff with access to /admin, besides users with role ADMIN in the
   // database. Comma-separated user ids.
   ADMIN_USER_IDS: z
