@@ -2,6 +2,7 @@ import { ArrowRightIcon, LogInIcon, SparklesIcon } from "lucide-react"
 import type { Metadata } from "next"
 
 import { site } from "@/shared/config/site"
+import { JsonLd } from "@/shared/seo"
 import { Badge } from "@/shared/ui/badge"
 import { LinkButton } from "@/shared/ui/link-button"
 
@@ -16,7 +17,6 @@ const author = {
   url: site.author.url,
 }
 
-// Structured data for search engines and AI answers (schema.org).
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -52,13 +52,7 @@ const jsonLd = {
 export default function HomePage() {
   return (
     <section className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-4 py-24 text-center sm:px-6 sm:py-32">
-      <script
-        type="application/ld+json"
-        // Escaped so a "<" in any string can't close the script tag.
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
+      <JsonLd data={jsonLd} />
       <Badge variant="outline" className="h-auto gap-1.5 px-3 py-2">
         <SparklesIcon className="size-3.5" />
         Free · Built for founders who ship fast

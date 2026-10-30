@@ -18,6 +18,8 @@ Key facts:
 - [Home page](https://lamalama.video/): what LamaLama does
 - [Create a free account](https://lamalama.video/sign-up): start making videos
 - [Sign in](https://lamalama.video/sign-in)
+- [Help Center](https://lamalama.video/help): how to record, edit, export, share and work as a team
+- [Changelog](https://lamalama.video/changelog): every feature, improvement and fix, newest first
 
 ## Features
 

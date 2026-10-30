@@ -6,8 +6,8 @@ import { Separator } from "@/shared/ui/separator"
 import { SidebarTrigger } from "@/shared/ui/sidebar"
 import { ThemeToggle } from "@/shared/ui/theme-toggle"
 
+import { LlamaRain } from "../../_components/llama-rain"
 import { titleFor } from "./nav-config"
-import { LlamaRain } from "./llama-rain"
 
 // The user menu lives only in the sidebar footer; the header keeps the
 // page title plus global actions (llama rain, theme).

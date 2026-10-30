@@ -1,0 +1,251 @@
+import {
+  BookOpenIcon,
+  CloudRainIcon,
+  CloudUploadIcon,
+  CookieIcon,
+  KeyRoundIcon,
+  RocketIcon,
+  ScaleIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react"
+
+export type ChangeType = "new" | "improved" | "fixed"
+
+export type Release = {
+  /** Short name of the release, shown as a badge. */
+  version: string
+  /** ISO date (YYYY-MM-DD), for <time> and sorting. */
+  date: string
+  title: string
+  description: string
+  icon: LucideIcon
+  changes: { type: ChangeType; text: string }[]
+}
+
+/** Newest first. Written for users: what changed for them, not how. */
+export const releases: Release[] = [
+  {
+    version: "Resources",
+    date: "2026-10-30",
+    title: "A Help Center and this Changelog",
+    description:
+      "Answers to how LamaLama works, and a record of everything that ships, both one click away from the top of the site.",
+    icon: BookOpenIcon,
+    changes: [
+      {
+        type: "new",
+        text: "Help Center at /help: guides for recording, the motion studio, videos, exports, teams and your AI key, with a topic menu that follows you as you read.",
+      },
+      {
+        type: "new",
+        text: "This Changelog at /changelog, with every new feature, improvement and fix.",
+      },
+      {
+        type: "new",
+        text: "A Resources menu in the site header opens both pages.",
+      },
+      {
+        type: "improved",
+        text: "Llamageddon is no longer for members only: press Make it rain next to the logo on any public page.",
+      },
+    ],
+  },
+  {
+    version: "Upload update",
+    date: "2026-10-28",
+    title: "Big clips upload reliably",
+    description:
+      "Long recordings go up in small parts at the same time, and a dropped connection no longer means starting over.",
+    icon: CloudUploadIcon,
+    changes: [
+      {
+        type: "improved",
+        text: "Clips upload in 16 MB parts, four at a time, straight from your browser to storage, so large files go up faster.",
+      },
+      {
+        type: "improved",
+        text: "If a part fails or stalls, only that part is sent again, once your connection is back. The rest of the upload keeps going.",
+      },
+      {
+        type: "improved",
+        text: "The browser asks before you close the tab in the middle of an upload.",
+      },
+      {
+        type: "fixed",
+        text: 'Clips over 100 MB failed with "The upload was interrupted". They now upload up to the full 1 GB limit.',
+      },
+      {
+        type: "fixed",
+        text: "Processing and exports could wait in the queue long before starting. They now start as soon as you ask.",
+      },
+    ],
+  },
+  {
+    version: "Platform update",
+    date: "2026-10-25",
+    title: "LamaLama is now closed source",
+    description:
+      "The code behind LamaLama is now private. The service on lamalama.video stays free, and nothing changes in how you make your videos.",
+    icon: ScaleIcon,
+    changes: [
+      {
+        type: "improved",
+        text: "LamaLama's source code is no longer public. Making, exporting and sharing videos stays free for everyone.",
+      },
+      {
+        type: "improved",
+        text: "The site, emails, Terms of Service and Privacy Policy no longer describe the code as open source.",
+      },
+    ],
+  },
+  {
+    version: "Security update",
+    date: "2026-10-10",
+    title: "A safer LamaLama, behind the scenes",
+    description:
+      "Accounts, sign-in and your files are better protected against abuse, with fair daily limits that keep the service fast for everyone.",
+    icon: ShieldCheckIcon,
+    changes: [
+      {
+        type: "improved",
+        text: "Signing in with GitHub links to an existing account only when GitHub has verified your email.",
+      },
+      {
+        type: "improved",
+        text: "Sign-in links are limited per email address as well as per network, and saving an AI key is limited per user.",
+      },
+      {
+        type: "improved",
+        text: "Daily limits per person, across all their workspaces, on new workspaces, invitations, clip uploads and exports.",
+      },
+      {
+        type: "improved",
+        text: "Stronger security headers across the whole site, including protection against clickjacking, and secure cookies on HTTPS.",
+      },
+      {
+        type: "fixed",
+        text: "Public share pages no longer use the first frame of the raw recording as preview image, so nothing you blurred or cut can show up there.",
+      },
+    ],
+  },
+  {
+    version: "Legal",
+    date: "2026-10-10",
+    title: "Clear policies, and a llama that eats cookies",
+    description:
+      "Plain-language Terms, Privacy Policy and Cookie Policy, written for the GDPR and the EU Digital Services Act.",
+    icon: CookieIcon,
+    changes: [
+      {
+        type: "new",
+        text: "Terms of Service, Privacy Policy and Cookie Policy, linked from the footer and from the sign-in and sign-up pages.",
+      },
+      {
+        type: "new",
+        text: "A cookie notice with a cookie-eating llama. LamaLama sets only technical cookies, so the notice informs you and doesn't ask for consent.",
+      },
+      {
+        type: "improved",
+        text: "Addresses starting with www. now take you to lamalama.video.",
+      },
+    ],
+  },
+  {
+    version: "Teams",
+    date: "2026-10-09",
+    title: "Shared workspaces for your team",
+    description:
+      "Invite teammates into a workspace and choose exactly what each of them can do.",
+    icon: UsersIcon,
+    changes: [
+      {
+        type: "new",
+        text: "Invite people to a workspace by email. They join from the link in the email, and people without an account create one on the way.",
+      },
+      {
+        type: "new",
+        text: "Owner, Admin, Editor and Viewer roles, or custom permissions picked one by one for each member.",
+      },
+      {
+        type: "new",
+        text: "Switch between your workspaces from the sidebar; rename, leave or delete them from Settings.",
+      },
+      {
+        type: "new",
+        text: "Emails when you're invited, when someone accepts your invitation and when you join a workspace.",
+      },
+    ],
+  },
+  {
+    version: "Bring your own key",
+    date: "2026-10-09",
+    title: "Your AI key, encrypted",
+    description:
+      "Each workspace adds its own Anthropic API key. The AI features turn on with it, and every manual tool works without one.",
+    icon: KeyRoundIcon,
+    changes: [
+      {
+        type: "new",
+        text: "Add an Anthropic API key under Settings → API key. It is checked with Anthropic and encrypted at rest.",
+      },
+      {
+        type: "new",
+        text: "With a key, the AI finds the key moments in your clips, directs a first cut and drafts brand kits from a website.",
+      },
+    ],
+  },
+  {
+    version: "Launch",
+    date: "2026-10-09",
+    title: "LamaLama 0.1: from screen recording to product video",
+    description:
+      "Record or upload your app, let the AI direct the first cut, polish it in a real editor, then export an MP4 or share a link.",
+    icon: RocketIcon,
+    changes: [
+      {
+        type: "new",
+        text: "Sign in with Google, GitHub or an email magic link. Every account gets a personal workspace.",
+      },
+      {
+        type: "new",
+        text: "Brand kits with your colours, fonts and logo, drafted automatically from your website.",
+      },
+      {
+        type: "new",
+        text: "Record your screen right in the browser or upload a recording; processing and analysis find the key moments.",
+      },
+      {
+        type: "new",
+        text: "Motion studio: camera moves on a 3D stage, cuts, speed, transitions, text, motion graphics, layouts, lens looks, an AI director and a full-screen preview.",
+      },
+      {
+        type: "new",
+        text: "Videos: join clips in order with transitions. Saves are versioned, so two open tabs can't overwrite each other.",
+      },
+      {
+        type: "new",
+        text: "Export an MP4 in 16:9, 9:16, 1:1 or 4:5, or publish a public share link you can revoke at any time.",
+      },
+      {
+        type: "new",
+        text: "Profile settings: a photo, your own llama mascot, and account deletion.",
+      },
+    ],
+  },
+  {
+    version: "Easter egg",
+    date: "2026-10-09",
+    title: "Llamageddon",
+    description:
+      "Some days a product video isn't enough. Some days you need llamas.",
+    icon: CloudRainIcon,
+    changes: [
+      {
+        type: "new",
+        text: "Press Make it rain in the dashboard header and a herd of llamas tumbles down your screen for ten seconds.",
+      },
+    ],
+  },
+]

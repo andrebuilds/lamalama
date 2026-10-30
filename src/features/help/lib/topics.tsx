@@ -1,0 +1,470 @@
+import {
+  ClapperboardIcon,
+  FilmIcon,
+  KeyRoundIcon,
+  PaletteIcon,
+  RocketIcon,
+  Share2Icon,
+  UserRoundIcon,
+  UsersIcon,
+  WandSparklesIcon,
+  type LucideIcon,
+} from "lucide-react"
+import Link from "next/link"
+
+import { clipLimits, userLimits } from "@/shared/config/limits"
+import { site } from "@/shared/config/site"
+
+export type HelpTopic = {
+  id: string
+  title: string
+  summary: string
+  icon: LucideIcon
+  articles: { question: string; answer: React.ReactNode }[]
+}
+
+const maxClipMinutes = clipLimits.maxDurationSeconds / 60
+const maxClipGb = clipLimits.maxBytes / (1024 * 1024 * 1024)
+
+/** The Help Center, topic by topic, in the order a new user meets them. */
+export const helpTopics: HelpTopic[] = [
+  {
+    id: "getting-started",
+    title: "Getting started",
+    summary: "Create your account and make your first video.",
+    icon: RocketIcon,
+    articles: [
+      {
+        question: "What is LamaLama?",
+        answer: (
+          <p>
+            {site.name} is a free video editor that runs in your browser. It
+            turns a plain screen recording of your app into a polished product
+            video: camera moves on a 3D stage, text, motion graphics and
+            transitions. You record or upload your app, the AI can direct a
+            first cut, you polish it, then you export an MP4 or share a link.
+          </p>
+        ),
+      },
+      {
+        question: "How do I sign up?",
+        answer: (
+          <p>
+            Go to <Link href="/sign-up">Sign up</Link> and continue with Google,
+            GitHub or your email. With email we send you a magic link: open it
+            and you&apos;re in, no password to remember. Every account gets a
+            personal workspace right away.
+          </p>
+        ),
+      },
+      {
+        question: "Does it cost anything?",
+        answer: (
+          <p>
+            No. {site.name} is free. The AI features run on your own Anthropic
+            API key, so Anthropic bills you directly for what the AI uses (see{" "}
+            <a href="#ai-key">Your AI key</a>). Every manual tool works without
+            a key.
+          </p>
+        ),
+      },
+      {
+        question: "What's the fastest way to my first video?",
+        answer: (
+          <ol>
+            <li>
+              Create a <strong>brand kit</strong> with your colours, fonts and
+              logo.
+            </li>
+            <li>
+              Open <strong>Footage</strong> in the sidebar and record your
+              screen or upload a recording.
+            </li>
+            <li>
+              Open the clip, press <strong>Direct with AI</strong> or set the
+              camera, cuts and text yourself.
+            </li>
+            <li>
+              In <strong>Videos</strong>, press <strong>New video</strong>, add
+              your clips and press <strong>Export</strong>.
+            </li>
+          </ol>
+        ),
+      },
+    ],
+  },
+  {
+    id: "brand-kits",
+    title: "Brand kits",
+    summary: "Colours, fonts and logo that every video uses.",
+    icon: PaletteIcon,
+    articles: [
+      {
+        question: "What is a brand kit?",
+        answer: (
+          <p>
+            A brand kit holds your product&apos;s colours, fonts and logo. Text
+            and motion graphics in your videos use them, so every video looks
+            like your brand without picking colours each time. A brand kit is
+            also the folder for the footage of that product.
+          </p>
+        ),
+      },
+      {
+        question: "Can LamaLama draft a kit from my website?",
+        answer: (
+          <p>
+            Yes. Paste your website&apos;s address and press{" "}
+            <strong>Create from website</strong>: the AI reads the page and
+            drafts the colours, fonts and logo. Review the draft and change
+            anything before you save. This needs an AI key in the workspace, and
+            each workspace can draft up to 20 kits a day. You can always build a
+            kit by hand instead.
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: "footage",
+    title: "Recording and uploading",
+    summary: "Get your app's footage into LamaLama.",
+    icon: FilmIcon,
+    articles: [
+      {
+        question: "How do I record my screen?",
+        answer: (
+          <p>
+            Open <strong>Footage</strong> in the sidebar and start a recording.
+            If you have more than one brand kit, pick the one the clip belongs
+            to. Your browser asks which screen, window or tab to share. Stop
+            when you&apos;re done and the recording uploads on its own.
+            Recording needs a desktop browser.
+          </p>
+        ),
+      },
+      {
+        question: "Which files can I upload?",
+        answer: (
+          <p>
+            MP4, MOV and WebM videos, up to {maxClipMinutes} minutes and{" "}
+            {maxClipGb} GB each. Large files go up in small parts at the same
+            time; if your connection drops, only the part that failed is sent
+            again. Keep the tab open until the upload finishes: the browser asks
+            before you close it.
+          </p>
+        ),
+      },
+      {
+        question: "What happens after an upload?",
+        answer: (
+          <p>
+            The clip is processed so it plays smoothly in the editor, then
+            analysed to find its key moments: where something happens on screen.
+            You can keep working while that runs; the clip shows its progress
+            and opens when it&apos;s ready. With an AI key, each key moment also
+            gets a short description of what&apos;s on screen.
+          </p>
+        ),
+      },
+      {
+        question: "Is there a daily limit?",
+        answer: (
+          <p>
+            Each person can start up to {userLimits.clipUploadsPerDay} uploads
+            or recordings a day, across all their workspaces. The limit resets
+            every day.
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: "editor",
+    title: "The motion studio",
+    summary: "Camera, cuts, text and graphics for each clip.",
+    icon: WandSparklesIcon,
+    articles: [
+      {
+        question: "What can I change in a clip?",
+        answer: (
+          <ul>
+            <li>
+              <strong>Camera</strong>: shots on a 3D stage that zoom, tilt and
+              turn to what matters, timed to the key moments.
+            </li>
+            <li>
+              <strong>Cuts and speed</strong>: split the clip, drop the dull
+              parts and speed up the waits.
+            </li>
+            <li>
+              <strong>Text and graphics</strong>: titles, captions and motion
+              graphics in your brand&apos;s colours and fonts.
+            </li>
+            <li>
+              <strong>Looks</strong>: layouts, backgrounds and lens effects.
+            </li>
+          </ul>
+        ),
+      },
+      {
+        question: "What does Direct with AI do?",
+        answer: (
+          <p>
+            <strong>Direct with AI</strong> looks at the clip&apos;s key moments
+            and directs a first cut for you: camera moves, cuts and text. Then
+            change anything you like. On a single moment,{" "}
+            <strong>Let AI choose</strong> picks a graphic that fits it. Both
+            need an AI key in the workspace.
+          </p>
+        ),
+      },
+      {
+        question: "Can I undo a change?",
+        answer: (
+          <p>
+            Yes, with {"⌘Z / Ctrl+Z"} and redo with {"⇧⌘Z / Ctrl+Y"}. Changes
+            save on their own as you go.
+          </p>
+        ),
+      },
+      {
+        question: "Which keyboard shortcuts are there?",
+        answer: (
+          <>
+            <ul>
+              <li>
+                <kbd>Space</kbd>: play or pause. <kbd>J</kbd> / <kbd>K</kbd> /{" "}
+                <kbd>L</kbd>: backwards, pause, forwards (press again to go
+                faster).
+              </li>
+              <li>
+                <kbd>,</kbd> / <kbd>.</kbd>: one frame back or forward.{" "}
+                <kbd>←</kbd> / <kbd>→</kbd>: move the playhead 0.1 s (with
+                Shift, 1 s).
+              </li>
+              <li>
+                <kbd>S</kbd>: split the footage at the playhead.{" "}
+                <kbd>Delete</kbd>: remove the selected text or graphic.
+              </li>
+              <li>
+                <kbd>F</kbd>: full-screen preview (<kbd>Esc</kbd> to leave).
+              </li>
+            </ul>
+            <p>
+              Press <kbd>?</kbd> in the editor to see them all.
+            </p>
+          </>
+        ),
+      },
+    ],
+  },
+  {
+    id: "videos",
+    title: "Videos",
+    summary: "Join clips into one video.",
+    icon: ClapperboardIcon,
+    articles: [
+      {
+        question: "How do I make a video from several clips?",
+        answer: (
+          <p>
+            In <strong>Videos</strong>, press <strong>New video</strong>, then{" "}
+            <strong>Add clips</strong> and pick them from your footage. Put them
+            in order and choose the transition between each pair. Every clip
+            keeps the camera, cuts and text you gave it in the studio.
+          </p>
+        ),
+      },
+      {
+        question: "What if the same video is open in two tabs?",
+        answer: (
+          <p>
+            Saves are versioned. If the video changed in another tab or by a
+            teammate, {site.name} tells you instead of overwriting their work,
+            and you choose which version to keep.
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: "export-share",
+    title: "Export and share",
+    summary: "Download an MP4 or send a link.",
+    icon: Share2Icon,
+    articles: [
+      {
+        question: "Which formats can I export?",
+        answer: (
+          <p>
+            MP4 in four shapes: <strong>16:9</strong> for websites and YouTube,{" "}
+            <strong>9:16</strong> for Reels, Shorts and TikTok,{" "}
+            <strong>1:1</strong> and <strong>4:5</strong> for social feeds.
+            Press <strong>Export</strong>, pick the shape and keep working: the
+            video renders on our servers and is ready to download when it&apos;s
+            done. Each person can start up to {userLimits.exportsPerDay} exports
+            a day.
+          </p>
+        ),
+      },
+      {
+        question: "How do share links work?",
+        answer: (
+          <p>
+            A <strong>Share link</strong> publishes the video on a public page
+            that anyone with the link can watch, no account needed. Search
+            engines don&apos;t index it. You can revoke the link at any time,
+            and the page stops working right away.
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: "teams",
+    title: "Workspaces and teams",
+    summary: "Work on videos with your teammates.",
+    icon: UsersIcon,
+    articles: [
+      {
+        question: "What is a workspace?",
+        answer: (
+          <p>
+            A workspace holds brand kits, footage, videos and an AI key. You
+            start with a personal one; create shared workspaces for your team
+            and switch between them from the sidebar. Each person can create up
+            to {userLimits.workspacesPerDay} workspaces a day.
+          </p>
+        ),
+      },
+      {
+        question: "How do I invite someone?",
+        answer: (
+          <p>
+            In <strong>Settings → Workspace</strong>, enter their email and
+            choose what they can do. They get an email with a link to join;
+            people without an account create one on the way. Each person can
+            send up to {userLimits.invitesPerDay} invitations a day.
+          </p>
+        ),
+      },
+      {
+        question: "What can each role do?",
+        answer: (
+          <ul>
+            <li>
+              <strong>Owner</strong>: everything, including deleting the
+              workspace. Each workspace has one.
+            </li>
+            <li>
+              <strong>Admin</strong>: everything else, including members, the
+              API key and the workspace name.
+            </li>
+            <li>
+              <strong>Editor</strong>: brand kits, footage, videos, AI and
+              exports.
+            </li>
+            <li>
+              <strong>Viewer</strong>: can look, can&apos;t change anything.
+            </li>
+            <li>
+              <strong>Custom</strong>: pick each permission yourself, from
+              uploading footage to managing members.
+            </li>
+          </ul>
+        ),
+      },
+    ],
+  },
+  {
+    id: "ai-key",
+    title: "Your AI key",
+    summary: "Turn on the AI features with your Anthropic key.",
+    icon: KeyRoundIcon,
+    articles: [
+      {
+        question: "Why do I need my own key?",
+        answer: (
+          <p>
+            {site.name} is free because the AI runs on your own Anthropic
+            account: you pay Anthropic only for what you use, and nobody else
+            spends your budget. Without a key, the AI features stay off and
+            everything else works.
+          </p>
+        ),
+      },
+      {
+        question: "How do I add it?",
+        answer: (
+          <p>
+            Create a key in the{" "}
+            <a
+              href="https://console.anthropic.com/settings/keys"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Anthropic Console
+            </a>
+            , then paste it in <strong>Settings → API key</strong>. We check it
+            with Anthropic and store it encrypted (AES-256-GCM). The key belongs
+            to the workspace, so every member with the Use AI permission can run
+            the AI features on it.
+          </p>
+        ),
+      },
+      {
+        question: "Which features use the key?",
+        answer: (
+          <ul>
+            <li>Drafting a brand kit from a website: up to 20 a day.</li>
+            <li>Describing the key moments of a clip: up to 300 a day.</li>
+            <li>Direct with AI: up to 40 a day.</li>
+            <li>Let AI choose a graphic: up to 100 a day.</li>
+          </ul>
+        ),
+      },
+    ],
+  },
+  {
+    id: "account",
+    title: "Your account",
+    summary: "Profile, mascot, and deleting your account.",
+    icon: UserRoundIcon,
+    articles: [
+      {
+        question: "How do I change my name or photo?",
+        answer: (
+          <p>
+            Open <strong>Settings → Profile</strong> from the user menu at the
+            bottom of the sidebar. There you can also pick your llama mascot:
+            Director, DJ, Artist, Explorer, Coder, Astronaut or Rockstar.
+          </p>
+        ),
+      },
+      {
+        question: "How do I delete my account?",
+        answer: (
+          <p>
+            In <strong>Settings → Profile</strong>, press{" "}
+            <strong>Delete account</strong> and type your email to confirm. It
+            can&apos;t be undone: your personal workspace and every workspace
+            you own are deleted, with their brand kits, footage and videos, for
+            everyone in them. See the{" "}
+            <Link href="/privacy">Privacy Policy</Link> for what we keep and for
+            how long.
+          </p>
+        ),
+      },
+      {
+        question: "What is Make it rain?",
+        answer: (
+          <p>
+            Llamageddon. Press <strong>Make it rain</strong> next to the logo,
+            or in the header of the app, and find out.
+          </p>
+        ),
+      },
+    ],
+  },
+]

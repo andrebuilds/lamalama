@@ -62,12 +62,13 @@ export function LlamaRain() {
       <Button
         variant="ghost"
         size="sm"
-        className="gap-1.5"
+        className="gap-1.5 max-sm:size-8 max-sm:p-0"
         onClick={makeItRain}
         disabled={llamas !== null}
       >
         <CloudRainIcon />
-        <span className="max-sm:hidden">
+        {/* Visually hidden on phones, still the button's accessible name. */}
+        <span className="sr-only sm:not-sr-only">
           {llamas ? "Llamageddon!" : "Make it rain"}
         </span>
       </Button>

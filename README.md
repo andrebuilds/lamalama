@@ -58,7 +58,7 @@ LamaLama does the directing for you, right in the browser.
   <img src="public/gif-prodotto.gif" alt="Llamageddon: a herd of llamas raining down the LamaLama dashboard" width="720">
 </div>
 
-Press **Make it rain** in the dashboard header. You're welcome.
+Press **Make it rain** in the dashboard header, or next to the logo on any public page. You're welcome.
 
 ## Tech stack
 
