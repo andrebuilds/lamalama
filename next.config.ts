@@ -43,6 +43,9 @@ const appHost = new URL(
 ).hostname
 
 const nextConfig: NextConfig = {
+  // A self-contained server with only the traced files: it holds far less
+  // RAM than `next start`, and Railway bills RAM. Run by scripts/start.mjs.
+  output: "standalone",
   devIndicators: false,
   // Don't advertise the framework in an X-Powered-By header.
   poweredByHeader: false,

@@ -11,6 +11,10 @@
  * the clock kept it up all month, so this one sleeps (pool closed, no
  * timers) once the queue is empty. It wakes on a POST /wake, which the app
  * sends after queueing a job, and on its own every 6 hours as a backstop.
+ *
+ * On Railway the service has App Sleeping on: once asleep here it sends no
+ * packets, so Railway stops the container (Railway bills its RAM) and
+ * starts it again on the next /wake. A stopped container runs no backstop.
  */
 import { createServer } from "node:http"
 

@@ -37,12 +37,17 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `npm run build && npm run start -- --port ${port}`,
+      command: "npm run build && npm start",
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       // Better Auth only accepts requests from BETTER_AUTH_URL's origin, so
       // the test server must use its own port, not .env's localhost:3000.
-      env: { BETTER_AUTH_URL: baseURL, NEXT_PUBLIC_APP_URL: baseURL },
+      // The standalone server takes its port from PORT, not from a flag.
+      env: {
+        PORT: String(port),
+        BETTER_AUTH_URL: baseURL,
+        NEXT_PUBLIC_APP_URL: baseURL,
+      },
       timeout: 180_000,
     },
     {
