@@ -60,20 +60,21 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+    # On main (and manual runs) every job runs; on a pull request only the
+    # ones its changes need.
     outputs:
-      app: ${{ steps.filter.outputs.app }}
-      migrations: ${{ steps.filter.outputs.migrations }}
-      worker-image: ${{ steps.filter.outputs.worker-image }}
-      workflows: ${{ steps.filter.outputs.workflows }}
+      app: ${{ github.event_name != 'pull_request' || steps.filter.outputs.app == 'true' }}
+      migrations: ${{ github.event_name != 'pull_request' || steps.filter.outputs.migrations == 'true' }}
+      worker-image: ${{ github.event_name != 'pull_request' || steps.filter.outputs.worker-image == 'true' }}
+      workflows: ${{ github.event_name != 'pull_request' || steps.filter.outputs.workflows == 'true' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      # On a pull request the filter lists the changed files through the
+      # API: no checkout, and no git fetch that a credential-free checkout
+      # can't do on a private repository.
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        if: github.event_name == 'pull_request'
         id: filter
         with:
-          # On main every job runs, whatever changed.
-          base: ${{ github.event_name == 'push' && github.event.before || '' }}
           filters: |
             ci: &ci
               - '.github/workflows/ci.yml'
