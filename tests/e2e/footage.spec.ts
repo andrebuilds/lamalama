@@ -1101,7 +1101,14 @@ test("colour any text, give it a background, and watch full screen", async ({
   const grip = (await handle.boundingBox())!
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
   await page.mouse.down()
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + 400, { steps: 8 })
+  // Down to 400px lower, but inside the viewport: at 375x812 the handle
+  // sits low, and a pointer that leaves the page ends the drag.
+  const bottom = page.viewportSize()!.height - 4
+  await page.mouse.move(
+    grip.x + grip.width / 2,
+    Math.min(grip.y + 400, bottom),
+    { steps: 8 }
+  )
   await page.mouse.up()
   const short = (await panel.boundingBox())!.height
   expect(short).toBeLessThan(fitted - 60)
