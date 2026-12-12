@@ -35,3 +35,8 @@ updates:
     schedule:
       { interval: weekly, day: monday, time: "06:00", timezone: Europe/Rome }
     commit-message: { prefix: "chore(deps)" }
+    ignore:
+      # The worker's Node major follows .nvmrc and package.json "engines",
+      # which the web app on Railway uses too: upgraded by hand, together.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
