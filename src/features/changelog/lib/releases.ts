@@ -46,6 +46,14 @@ export const releases: Release[] = [
         type: "improved",
         text: "The site, emails, Terms of Service and Privacy Policy describe the code as open source again.",
       },
+      {
+        type: "new",
+        text: "Support LamaLama on GitHub Sponsors: a Sponsor button sits in the footer and in the app header, next to the GitHub stars.",
+      },
+      {
+        type: "new",
+        text: "A new Help Center topic, Open source and support: the licence, running your own copy, sponsoring and where to report bugs.",
+      },
     ],
   },
   {

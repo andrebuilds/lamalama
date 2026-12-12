@@ -1,4 +1,5 @@
 import { ArrowRightIcon, LogInIcon, SparklesIcon } from "lucide-react"
+import Link from "next/link"
 import type { Metadata } from "next"
 
 import { site } from "@/shared/config/site"
@@ -95,6 +96,34 @@ export default function HomePage() {
           Sign in
         </LinkButton>
       </div>
+      <p className="text-sm text-balance text-muted-foreground">
+        Free and open source under the AGPL-3.0.{" "}
+        <a
+          href={site.repo}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          Star it on GitHub
+        </a>
+        ,{" "}
+        <a
+          href={site.sponsor}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          sponsor it
+        </a>{" "}
+        or{" "}
+        <Link
+          href="/help#open-source"
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          learn more
+        </Link>
+        .
+      </p>
     </section>
   )
 }

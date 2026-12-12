@@ -44,4 +44,5 @@ Key facts:
 - [AGPL-3.0 License](https://github.com/andrebuilds/lamalama/blob/main/LICENSE) and [trademark policy](https://github.com/andrebuilds/lamalama/blob/main/TRADEMARKS.md)
 - [Remotion licence](https://www.remotion.dev/license)
 - [Terms of Service](https://lamalama.video/terms), [Privacy Policy](https://lamalama.video/privacy) and [Cookie Policy](https://lamalama.video/cookies)
+- [Sponsor LamaLama on GitHub](https://github.com/sponsors/andrebuilds)
 - Contact: hello@lamalama.video

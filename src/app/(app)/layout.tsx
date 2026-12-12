@@ -20,6 +20,7 @@ import { cn } from "@/shared/lib/utils"
 import { buttonVariants } from "@/shared/ui/button"
 import { GitHubLink } from "@/shared/ui/github-link"
 import { SidebarInset, SidebarProvider } from "@/shared/ui/sidebar"
+import { SponsorLink } from "@/shared/ui/sponsor-link"
 
 import { AppHeader } from "./_components/app-header"
 import { AppSidebar } from "./_components/app-sidebar"
@@ -96,7 +97,14 @@ export default async function AppLayout({
           isAdmin={admin}
         />
         <SidebarInset>
-          <AppHeader actions={<GitHubLink />} />
+          <AppHeader
+            actions={
+              <>
+                <GitHubLink />
+                <SponsorLink className="hidden sm:inline-flex" />
+              </>
+            }
+          />
           {maintenance && <MaintenanceBanner />}
           {!aiReady && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-accent px-6 py-2.5 text-sm text-accent-foreground md:px-8">

@@ -10,7 +10,7 @@ import { LlamaRain } from "../../_components/llama-rain"
 import { titleFor } from "./nav-config"
 
 // The user menu lives only in the sidebar footer; the header keeps the
-// page title plus global actions (GitHub stars, theme).
+// page title plus global actions (GitHub stars, sponsor, theme).
 export function AppHeader({ actions }: { actions?: React.ReactNode }) {
   const pathname = usePathname()
 

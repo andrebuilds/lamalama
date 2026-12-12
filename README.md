@@ -12,7 +12,7 @@ The open-source, in-browser editor for product videos.<br>
 Record or upload your app, let the AI direct the first cut, polish it in a real editor,<br>
 then export an MP4 or share a link. Free, self-hostable, and your AI key stays yours.
 
-[**Try it on lamalama.video**](https://lamalama.video) · [Self-host it](#self-hosting) · [Report a bug](https://github.com/andrebuilds/lamalama/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/andrebuilds/lamalama/issues/new?template=feature_request.yml) · [Contribute](CONTRIBUTING.md)
+[**Try it on lamalama.video**](https://lamalama.video) · [Self-host it](#self-hosting) · [Report a bug](https://github.com/andrebuilds/lamalama/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/andrebuilds/lamalama/issues/new?template=feature_request.yml) · [Contribute](CONTRIBUTING.md) · [Sponsor](https://github.com/sponsors/andrebuilds)
 
 [![CI](https://github.com/andrebuilds/lamalama/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/andrebuilds/lamalama/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/andrebuilds/lamalama/badge)](https://scorecard.dev/viewer/?uri=github.com/andrebuilds/lamalama)
@@ -21,6 +21,7 @@ then export an MP4 or share a link. Free, self-hostable, and your AI key stays y
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Flamalama.video&label=lamalama.video)](https://lamalama.video)
 
 [![GitHub stars](https://img.shields.io/github/stars/andrebuilds/lamalama?style=flat&logo=github)](https://github.com/andrebuilds/lamalama/stargazers)
+[![Sponsor](https://img.shields.io/github/sponsors/andrebuilds?label=Sponsor&logo=githubsponsors&color=ea4aaa)](https://github.com/sponsors/andrebuilds)
 [![Last commit](https://img.shields.io/github/last-commit/andrebuilds/lamalama)](https://github.com/andrebuilds/lamalama/commits/main)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa)](CODE_OF_CONDUCT.md)
@@ -325,7 +326,7 @@ LamaLama's own code is licensed under the AGPL-3.0, but video rendering uses [Re
 <details>
 <summary><strong>Is LamaLama really free?</strong></summary>
 
-Yes. The hosted service at [lamalama.video](https://lamalama.video) is free, and the code is open source under the AGPL-3.0. The only thing you pay for is your own AI usage, directly to Anthropic: a typical video costs a few cents.
+Yes. The hosted service at [lamalama.video](https://lamalama.video) is free, and the code is open source under the AGPL-3.0. The only thing you pay for is your own AI usage, directly to Anthropic: a typical video costs a few cents. If you want to give something back, [sponsors](https://github.com/sponsors/andrebuilds) keep the service running.
 
 </details>
 
@@ -366,7 +367,15 @@ This project follows a [Code of Conduct](CODE_OF_CONDUCT.md). Found a security i
 
 ### Support the project
 
-LamaLama is free and open source. If it saves you time, star the repo, share it with someone who needs product videos, or send a fix: that's what keeps the llamas running.
+LamaLama is free and open source, built and maintained in spare time. If it saves you time, you can help keep it that way:
+
+- **[Sponsor it on GitHub](https://github.com/sponsors/andrebuilds)**: sponsorships pay for servers and rendering, and keep the hosted service free for everyone.
+- **Star the repository** and share it with someone who needs product videos.
+- **Send a fix or an idea**: see [Contributing](#contributing).
+
+<a href="https://github.com/sponsors/andrebuilds">
+  <img src="https://img.shields.io/badge/Sponsor%20LamaLama-%E2%9D%A4-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor LamaLama on GitHub">
+</a>
 
 <a href="https://star-history.com/#andrebuilds/lamalama&Date">
   <img src="https://api.star-history.com/svg?repos=andrebuilds/lamalama&type=Date" alt="Star history of LamaLama" width="600">

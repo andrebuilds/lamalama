@@ -8,6 +8,7 @@ import { buttonVariants } from "@/shared/ui/button"
 import { GitHubLink } from "@/shared/ui/github-link"
 import { Logo } from "@/shared/ui/logo"
 import { Separator } from "@/shared/ui/separator"
+import { SponsorLink } from "@/shared/ui/sponsor-link"
 import { ThemeToggle } from "@/shared/ui/theme-toggle"
 
 const legalLinks = [
@@ -79,6 +80,7 @@ export async function SiteFooter() {
             className="mx-1.5 data-vertical:h-4 data-vertical:self-auto"
           />
           <GitHubLink />
+          <SponsorLink />
           <Separator
             orientation="vertical"
             className="mx-1.5 data-vertical:h-4 data-vertical:self-auto"

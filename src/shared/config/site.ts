@@ -31,4 +31,6 @@ export const site = {
   repo:
     process.env.NEXT_PUBLIC_SOURCE_URL ??
     "https://github.com/andrebuilds/lamalama",
+  /** Where people can support the project with money. */
+  sponsor: "https://github.com/sponsors/andrebuilds",
 } as const
