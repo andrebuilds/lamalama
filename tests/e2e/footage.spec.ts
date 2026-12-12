@@ -357,16 +357,23 @@ test("key moments can be dragged, nudged and moved to the playhead", async ({
     const box = await locator.boundingBox()
     return box ? box.x + box.width / 2 : NaN
   }
-  expect(
-    Math.abs((await centre(page.getByTestId("playhead-line"))) - stripLeft)
-  ).toBeLessThanOrEqual(1)
-  expect(
-    Math.abs(
-      (await centre(
-        timeline.getByRole("button", { name: /^Select the moment at 0:00\.0/ })
-      )) - stripLeft
+  // Polled: the playhead and the moment glide into place.
+  await expect
+    .poll(async () =>
+      Math.abs((await centre(page.getByTestId("playhead-line"))) - stripLeft)
     )
-  ).toBeLessThanOrEqual(1)
+    .toBeLessThanOrEqual(1)
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await centre(
+          timeline.getByRole("button", {
+            name: /^Select the moment at 0:00\.0/,
+          })
+        )) - stripLeft
+      )
+    )
+    .toBeLessThanOrEqual(1)
   await expectNoViolations(page)
   expect(consoleProblems).toEqual([])
 })

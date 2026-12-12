@@ -6,12 +6,26 @@ import { describe, expect, it } from "vitest"
 // Reads the real token values so a colour tweak that breaks WCAG AA fails CI.
 const css = readFileSync(join(__dirname, "../globals.css"), "utf8")
 
+// Light theme only: the first definition of each token, in :root.
+function rawToken(name: string) {
+  const match = css.match(new RegExp(`--${name}:\\s*([^;]+);`))
+  if (!match) throw new Error(`Token --${name} not found`)
+  return match[1].trim()
+}
+
 function token(name: string): [number, number, number] {
-  const match = css.match(
-    new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`)
-  )
-  if (!match) throw new Error(`Token --${name} not found as oklch()`)
+  const match = rawToken(name).match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/)
+  if (!match) throw new Error(`Token --${name} is not oklch()`)
   return [Number(match[1]), Number(match[2]), Number(match[3])]
+}
+
+/** #rrggbb → relative luminance (WCAG 2.x). */
+function hexLuminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 /** OKLCH → relative luminance (WCAG 2.x). */
@@ -28,10 +42,13 @@ function luminance([l, c, h]: [number, number, number]) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * bl
 }
 
+function tokenLuminance(name: string) {
+  const value = rawToken(name)
+  return value.startsWith("#") ? hexLuminance(value) : luminance(token(name))
+}
+
 function contrast(fg: string, bg: string) {
-  const [x, y] = [luminance(token(fg)), luminance(token(bg))].sort(
-    (p, q) => q - p
-  )
+  const [x, y] = [tokenLuminance(fg), tokenLuminance(bg)].sort((p, q) => q - p)
   return (x + 0.05) / (y + 0.05)
 }
 
@@ -47,6 +64,19 @@ const textPairs = [
   ["tally-strong", "surface", "destructive text, field errors"],
   ["tally-strong", "stage", "error text on the app background"],
   ["surface", "projector", "captions on video frames"],
+  // shadcn semantic tokens (hex, from the tweakcn theme)
+  ["foreground", "background", "body text"],
+  ["primary-foreground", "primary", "primary buttons and badges"],
+  ["sidebar-primary-foreground", "sidebar-primary", "active sidebar item"],
+  ["secondary-foreground", "secondary", "secondary buttons"],
+  ["muted-foreground", "background", "muted text on the page"],
+  ["muted-foreground", "muted", "muted text on muted fills and avatars"],
+  ["muted-foreground", "accent", "muted text on hovered and pressed items"],
+  ["muted-foreground", "sidebar", "muted text in the sidebar"],
+  ["muted-foreground", "secondary", "muted text on secondary fills"],
+  ["muted-foreground", "popover", "muted text in menus and dialogs"],
+  ["accent-foreground", "accent", "text on hovered and pressed items"],
+  ["sidebar-foreground", "sidebar", "sidebar text"],
 ] as const
 
 // Focus rings and other non-text UI need 3:1 (WCAG 1.4.11).

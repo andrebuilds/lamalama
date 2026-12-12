@@ -23,6 +23,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The footer's author avatar loads through the app's image optimizer, so visitors' browsers no longer contact GitHub.
 - Daily limits per user, across all their workspaces, on new workspaces, invitations, clip uploads and exports (`userLimits` in `src/shared/config/limits.ts`).
 
+### Fixed
+
+- Text on primary buttons and badges, and muted text on grey fills, now meet WCAG AA contrast (4.5:1); `contrast.test.ts` checks the theme's hex tokens too.
+
 ### Security
 
 - Next.js 16.3.8 and sharp 0.35.5, with the fixes for the image optimizer SSRF and cache poisoning advisories.
