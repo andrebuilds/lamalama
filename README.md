@@ -8,14 +8,14 @@
 
 **Your product, in videos that show it off.**
 
-A free, in-browser video editor for product videos. Record or upload your app,
+An open-source, in-browser video editor for product videos. Record or upload your app,
 let the AI direct the first cut, polish it in a real editor, then export an MP4 or share a link.
 
-[Website](https://lamalama.video)
+[Website](https://lamalama.video) · [Report a bug](https://github.com/andrebuilds/lamalama/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/andrebuilds/lamalama/issues/new?template=feature_request.yml) · [Contributing](CONTRIBUTING.md)
 
 [![CI](https://github.com/andrebuilds/lamalama/actions/workflows/ci.yml/badge.svg)](https://github.com/andrebuilds/lamalama/actions/workflows/ci.yml)
-
-> **Proprietary software.** This repository is private and confidential. See [LICENSE](LICENSE).
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
 <br>
 
@@ -92,7 +92,7 @@ ffmpeg and ffprobe are installed from npm; Remotion downloads its headless Chrom
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/andrebuilds/lamalama.git   # private: needs access
+git clone https://github.com/andrebuilds/lamalama.git
 cd lamalama
 npm install                  # also generates the Prisma client
 cp .env.example .env         # then fill it in, see "Configuration" below
@@ -152,23 +152,23 @@ App-wide safety limits (clip size and length, daily AI and export budgets, per-u
 
 ## Scripts
 
-| Command                               | What it does                                                                                                                                   |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                         | Dev server and job worker together (worker restarts on change)                                                                                 |
-| `npm run dev:web`                     | Dev server only (queued jobs wait until a worker runs)                                                                                         |
-| `npm run worker`                      | Start the job worker alone                                                                                                                     |
-| `npm run build` / `npm start`         | Production build / serve it                                                                                                                    |
-| `npm run lint`                        | ESLint, including slice-boundary rules                                                                                                         |
-| `npm run typecheck`                   | TypeScript, no emit                                                                                                                            |
-| `npm run format`                      | Prettier                                                                                                                                       |
-| `npm test`                            | Vitest unit tests; database tests run when `DATABASE_URL` is set                                                                               |
-| `npm run test:watch`                  | Vitest in watch mode                                                                                                                           |
-| `npm run test:e2e`                    | Playwright on desktop and 375px mobile (first run: `npx playwright install chromium`)                                                          |
-| `npm run db:migrate -- --name <name>` | Create and apply a migration, then regenerate the Prisma client                                                                                |
-| `npm run db:deploy`                   | Apply existing migrations                                                                                                                      |
-| `npm run db:generate`                 | Regenerate the Prisma client                                                                                                                   |
-| `npm run db:studio`                   | Browse the database                                                                                                                            |
-| `npm run storage:cors`                | Let browsers upload to the bucket: sets its CORS, or checks it where the store refuses. `-- --create-bucket` for a local S3 server             |
+| Command                               | What it does                                                                                                                       |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                         | Dev server and job worker together (worker restarts on change)                                                                     |
+| `npm run dev:web`                     | Dev server only (queued jobs wait until a worker runs)                                                                             |
+| `npm run worker`                      | Start the job worker alone                                                                                                         |
+| `npm run build` / `npm start`         | Production build / serve it                                                                                                        |
+| `npm run lint`                        | ESLint, including slice-boundary rules                                                                                             |
+| `npm run typecheck`                   | TypeScript, no emit                                                                                                                |
+| `npm run format`                      | Prettier                                                                                                                           |
+| `npm test`                            | Vitest unit tests; database tests run when `DATABASE_URL` is set                                                                   |
+| `npm run test:watch`                  | Vitest in watch mode                                                                                                               |
+| `npm run test:e2e`                    | Playwright on desktop and 375px mobile (first run: `npx playwright install chromium`)                                              |
+| `npm run db:migrate -- --name <name>` | Create and apply a migration, then regenerate the Prisma client                                                                    |
+| `npm run db:deploy`                   | Apply existing migrations                                                                                                          |
+| `npm run db:generate`                 | Regenerate the Prisma client                                                                                                       |
+| `npm run db:studio`                   | Browse the database                                                                                                                |
+| `npm run storage:cors`                | Let browsers upload to the bucket: sets its CORS, or checks it where the store refuses. `-- --create-bucket` for a local S3 server |
 
 ## Project structure
 
@@ -186,16 +186,7 @@ prisma/         # schema.prisma + migrations
 tests/e2e/      # Playwright tests
 ```
 
-The architecture rules, in one minute:
-
-- Code is organised **by feature** (`src/features/<feature>`), not by layer.
-- `src/app` holds **thin routes only**: read params, check auth, render feature components.
-- Other code imports a feature **only through its `index.ts`** (or its browser-safe `client.ts`, or its UI-free `server.ts` from code the job worker loads). ESLint enforces this.
-- `src/shared` is feature-agnostic and must never import from `src/features`.
-- Business rules live in `service.ts`; server actions stay thin: validate → authorise → call the service → revalidate.
-- Every server action and route that touches workspace data starts with `requireWorkspaceAccess("<permission>")` and scopes its queries by the returned workspace id. Pages read `actions` from `getCurrentWorkspace()` and hide what the user can't do with `can(actions, "<permission>")`. Permissions live in `src/features/workspaces/lib/permissions.ts`.
-- Validate every input at the boundary with Zod.
-- No secrets, limits or provider names hardcoded in feature code: limits live in `src/shared/config/limits.ts`, providers behind adapters in `src/shared`.
+The architecture rules are summarised in [CONTRIBUTING.md](CONTRIBUTING.md#architecture-in-one-minute).
 
 Add shadcn components with `npx shadcn@latest add <name>` — they land in `src/shared/ui`.
 
@@ -216,7 +207,7 @@ npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prism
 npx prisma migrate deploy && npx prisma generate
 ```
 
-## Deployment
+## Self-hosting
 
 LamaLama runs as two Node processes:
 
@@ -227,14 +218,36 @@ Both read the same environment variables, including the same `APP_ENCRYPTION_KEY
 
 The worker sleeps while the queue is empty so Neon can scale to zero, and the app wakes it with a `POST /wake` after queueing a job. Point the app's `WORKER_WAKE_URL` at the worker's `WORKER_PORT` (default 8787) on the private network, e.g. `http://<worker-service>.railway.internal:8787/wake`, and don't expose that port publicly.
 
+The Privacy Policy, Terms and Cookie Policy (`/privacy`, `/terms`, `/cookies`) describe the hosted service at lamalama.video. If you run a public instance, you are the one responsible for it: rewrite them for your own service, starting from the facts in `src/features/legal/lib/legal.ts` (controller, contact email, cookies, providers).
+
+### Running a public instance
+
+- **Share your source.** The AGPL-3.0 asks anyone who lets people use a modified LamaLama over a network to offer them that modified source. The footer and app header link to the source code: set `NEXT_PUBLIC_SOURCE_URL` to your fork so the link points at the code you actually run.
+- **Use your own brand.** The name, logo and llama illustrations are not under the AGPL: a public fork needs its own. See [TRADEMARKS.md](TRADEMARKS.md).
+- **Set your own limits.** Daily per-user limits live in `src/shared/config/limits.ts`. Keep them tight on an open sign-up instance, and use the admin console (`/admin`) to close sign-ups or switch on maintenance mode if you see abuse.
+
 ## Remotion licence
 
-Video rendering uses [Remotion](https://www.remotion.dev), which has its **own licence**: it is free for individuals and companies of up to 3 people; larger companies need a [company licence](https://www.remotion.dev/license) (set `REMOTION_LICENSE_KEY`). Check it still applies as the team grows.
+LamaLama's own code is licensed under the AGPL-3.0, but video rendering uses [Remotion](https://www.remotion.dev), which has its **own licence**: it is free for individuals and companies of up to 3 people; larger companies need a [company licence](https://www.remotion.dev/license) (set `REMOTION_LICENSE_KEY`). Check which applies to you before deploying LamaLama commercially.
 
-## Security
+## Contributing
 
-Security reports go to **security@lamalama.video** — see [SECURITY.md](SECURITY.md).
+Contributions are welcome — bug reports, ideas, docs and code. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and note that this project follows a [Code of Conduct](CODE_OF_CONDUCT.md).
+
+Found a security issue? Please **don't** open a public issue — see [SECURITY.md](SECURITY.md).
+
+## Support the project
+
+LamaLama is free and open source. If it saves you time, star the repo, share it with someone who needs product videos, or send a fix — that's what keeps the llamas running.
+
+## Author
+
+Created and maintained by **Andrea D'Ambrosio** — [@andrebuilds](https://github.com/andrebuilds).
 
 ## License
 
-Proprietary. © 2026 Andrea D'Ambrosio. All rights reserved. See [LICENSE](LICENSE).
+LamaLama is free software: you can redistribute it and modify it under the terms of the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). © 2026 Andrea D'Ambrosio.
+
+- Version 0.1.0 and the code published before 25 October 2026 were released under the MIT License, and copies obtained then remain under it.
+- The name, logo and llama illustrations are not covered by the code licence: see [TRADEMARKS.md](TRADEMARKS.md).
+- Video rendering depends on Remotion, which has its own licence (see [Remotion licence](#remotion-licence)).

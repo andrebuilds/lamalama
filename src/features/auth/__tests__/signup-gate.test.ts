@@ -40,7 +40,9 @@ describe.runIf(hasDatabase)("sign-ups closed", () => {
   afterAll(async () => {
     await db.workspace.deleteMany({ where: { id: workspaceId } })
     await db.user.deleteMany({
-      where: { email: { startsWith: "signup-gate-", endsWith: `${runId}@example.com` } },
+      where: {
+        email: { startsWith: "signup-gate-", endsWith: `${runId}@example.com` },
+      },
     })
     await db.$disconnect()
   })

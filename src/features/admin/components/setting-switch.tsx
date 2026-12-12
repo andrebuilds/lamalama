@@ -55,10 +55,7 @@ export function SettingSwitch({
   }
 
   return (
-    <Field
-      orientation="horizontal"
-      data-disabled={isSaving ? true : undefined}
-    >
+    <Field orientation="horizontal" data-disabled={isSaving ? true : undefined}>
       <Switch
         id={id}
         checked={checked}

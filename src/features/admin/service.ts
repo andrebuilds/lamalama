@@ -79,7 +79,10 @@ export async function createUserAsAdmin(
  * it as it was. The same writes as Better Auth's ban-user endpoint, which
  * would need the admin's request headers. Admins and yourself are refused.
  */
-export async function deactivateUser(actor: NonNullable<Actor>, userId: string) {
+export async function deactivateUser(
+  actor: NonNullable<Actor>,
+  userId: string
+) {
   const target = await findTarget(userId)
   if (target.id === actor.id) {
     throw new AppError("FORBIDDEN", "You can’t deactivate your own account.")
@@ -105,7 +108,10 @@ export async function deactivateUser(actor: NonNullable<Actor>, userId: string) 
 }
 
 /** Reactivate: the account can sign in again. */
-export async function reactivateUser(actor: NonNullable<Actor>, userId: string) {
+export async function reactivateUser(
+  actor: NonNullable<Actor>,
+  userId: string
+) {
   const target = await findTarget(userId)
   if (!target.banned) return
 

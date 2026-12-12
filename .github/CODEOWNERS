@@ -1,0 +1,11 @@
+# Every change needs a review from the maintainer before it reaches main.
+* @andrebuilds
+
+# Security-sensitive areas, listed so they stay owned if more owners join.
+/.github/                 @andrebuilds
+/src/features/auth/       @andrebuilds
+/src/features/workspaces/ @andrebuilds
+/src/features/admin/      @andrebuilds
+/src/shared/net/          @andrebuilds
+/src/shared/lib/secrets.ts @andrebuilds
+/prisma/                  @andrebuilds

@@ -1,9 +1,16 @@
 {
   "name": "lamalama",
   "version": "0.1.0",
-  "description": "Browser video editor for product videos: record your app, let AI make the first cut, export an MP4 or share a link.",
+  "description": "Open-source browser video editor for product videos: record your app, let AI make the first cut, export an MP4 or share a link.",
   "homepage": "https://lamalama.video",
-  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrebuilds/lamalama.git"
+  },
+  "bugs": {
+    "url": "https://github.com/andrebuilds/lamalama/issues"
+  },
+  "license": "AGPL-3.0-only",
   "author": "Andrea D'Ambrosio (https://github.com/andrebuilds)",
   "engines": {
     "node": ">=22"

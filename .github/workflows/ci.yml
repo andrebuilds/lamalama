@@ -5,6 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+# Least privilege: the jobs only read the repository. Pull requests from forks
+# never receive secrets, and CI uses none (see env below).
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # Env for the check job. Only DATABASE_URL points somewhere real (the Postgres
 # service container below); everything else is a placeholder that passes env
 # validation. Tests never contact Google, GitHub, Resend, Anthropic or Neon;
@@ -53,8 +63,10 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -62,7 +74,7 @@ jobs:
       # Exports render in Chrome Headless Shell, which Remotion downloads on
       # first use (~190 MB); restored after npm ci, which clears node_modules.
       - name: Cache Remotion's headless browser
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -87,3 +99,18 @@ jobs:
       # Includes the database tests (they run whenever DATABASE_URL is set).
       - run: npm test
       - run: npm run build
+
+  # Blocks pull requests that add dependencies with known vulnerabilities or
+  # with licences that can't be combined with the AGPL-3.0.
+  dependency-review:
+    # Needs a public repository (or GitHub Advanced Security): skipped while private.
+    if: github.event_name == 'pull_request' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+          deny-licenses: SSPL-1.0, BUSL-1.1, CC-BY-NC-4.0, CC-BY-NC-SA-4.0

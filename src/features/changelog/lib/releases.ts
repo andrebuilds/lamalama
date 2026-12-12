@@ -27,6 +27,28 @@ export type Release = {
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
   {
+    version: "Open source",
+    date: "2026-12-12",
+    title: "LamaLama is open source again",
+    description:
+      "The code behind LamaLama is public again, under the GNU AGPL-3.0. The service on lamalama.video stays free, and nothing changes in how you make your videos.",
+    icon: ScaleIcon,
+    changes: [
+      {
+        type: "improved",
+        text: "LamaLama's source code is back on GitHub under the GNU AGPL-3.0: you can read it, run your own copy and contribute.",
+      },
+      {
+        type: "improved",
+        text: "Anyone who runs a modified LamaLama for others has to share their changes, so improvements come back to everyone.",
+      },
+      {
+        type: "improved",
+        text: "The site, emails, Terms of Service and Privacy Policy describe the code as open source again.",
+      },
+    ],
+  },
+  {
     version: "Resources",
     date: "2026-10-30",
     title: "A Help Center and this Changelog",

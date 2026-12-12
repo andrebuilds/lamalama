@@ -38,11 +38,12 @@ export const helpTopics: HelpTopic[] = [
         question: "What is LamaLama?",
         answer: (
           <p>
-            {site.name} is a free video editor that runs in your browser. It
-            turns a plain screen recording of your app into a polished product
-            video: camera moves on a 3D stage, text, motion graphics and
-            transitions. You record or upload your app, the AI can direct a
-            first cut, you polish it, then you export an MP4 or share a link.
+            {site.name} is a free, open-source video editor that runs in your
+            browser. It turns a plain screen recording of your app into a
+            polished product video: camera moves on a 3D stage, text, motion
+            graphics and transitions. You record or upload your app, the AI can
+            direct a first cut, you polish it, then you export an MP4 or share a
+            link.
           </p>
         ),
       },

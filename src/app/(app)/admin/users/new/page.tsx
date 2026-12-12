@@ -20,8 +20,8 @@ export default async function AdminAddUserPage() {
       <CardHeader>
         <CardTitle>Add a user</CardTitle>
         <CardDescription>
-          Creates a regular account, even while sign-ups are closed, and sends
-          a welcome email. There’s no password: they sign in with this email
+          Creates a regular account, even while sign-ups are closed, and sends a
+          welcome email. There’s no password: they sign in with this email
           address. Their workspace is set up the first time they sign in.
         </CardDescription>
       </CardHeader>

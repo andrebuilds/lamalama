@@ -17,7 +17,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- LamaLama is no longer open source: new code is proprietary (see `LICENSE`). The hosted service stays free. Removed the GitHub star counter, the contribution guide, the code of conduct, sponsorship and issue templates; the site, emails, Terms and Privacy Policy no longer describe the code as open source.
+- **LamaLama is open source again, now under the GNU AGPL-3.0** (`AGPL-3.0-only`). From 25 October to 12 December 2026 new code was proprietary and the repository private; that code is now released under the AGPL-3.0 too. Code published under the MIT License before 25 October, including v0.1.0, stays MIT for copies obtained then.
+- New `TRADEMARKS.md`: the name, logo and llama illustrations are not covered by the code licence; public forks use their own brand.
+- Restored the contribution guide, the Code of Conduct, issue and pull request templates and the GitHub star counter. Contributions need a DCO sign-off (`git commit -s`), and AI-assisted contributions must be disclosed and reviewed by their author.
+- `NEXT_PUBLIC_SOURCE_URL` sets the "source code" link, so a public fork can point it at the code it runs, as the AGPL-3.0 asks.
+- The site, emails, `llms.txt`, Terms of Service and Privacy Policy describe the code as open source again.
 - The footer's author avatar loads through the app's image optimizer, so visitors' browsers no longer contact GitHub.
 - Daily limits per user, across all their workspaces, on new workspaces, invitations, clip uploads and exports (`userLimits` in `src/shared/config/limits.ts`).
 
