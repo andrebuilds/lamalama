@@ -71,7 +71,7 @@
     "pg-boss": "^12.34.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "remotion": "4.0.529",
+    "remotion": "4.0.549",
     "resend": "^6.29.0",
     "server-only": "^0.0.1",
     "shadcn": "^4.21.0",
