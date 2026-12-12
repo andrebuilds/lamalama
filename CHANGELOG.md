@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Added
 
 - Privacy Policy, Terms of Service and Cookie Policy pages (`/privacy`, `/terms`, `/cookies`), written for the GDPR and the EU Digital Services Act, linked from the footer, the sign-in and sign-up pages and the sitemap.
@@ -54,5 +56,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Search-ready site: sitemap, robots.txt, structured data and `llms.txt`.
 - Llamageddon: press "Make it rain" in the dashboard header.
 
-[Unreleased]: https://github.com/andrebuilds/lamalama/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/andrebuilds/lamalama/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/andrebuilds/lamalama/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/andrebuilds/lamalama/releases/tag/v0.1.0
