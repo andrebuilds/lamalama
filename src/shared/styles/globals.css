@@ -42,12 +42,16 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: #ffffff;
   --popover-foreground: #28261b;
-  --primary: #90a1b9;
+  /* Darker than the tweakcn #90a1b9, whose white text was 2.6:1 (WCAG AA
+     needs 4.5:1); same hue. */
+  --primary: #5a6b84;
   --primary-foreground: #ffffff;
   --secondary: #cad5e2;
   --secondary-foreground: #314158;
   --muted: #e7e5e4;
-  --muted-foreground: #79716b;
+  /* 4.6:1 or more on every light surface it sits on (muted, accent,
+     sidebar, secondary); #79716b was 3.8:1 on muted. */
+  --muted-foreground: #605954;
   --accent: #e9e6dc;
   --accent-foreground: #1b1d27;
   --destructive: #141413;

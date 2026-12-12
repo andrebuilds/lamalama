@@ -41,8 +41,8 @@ export default async function WelcomePage() {
               Bring your own AI key
             </CardTitle>
             <CardDescription className="text-base">
-              {site.name} is free, so the AI runs on your own Anthropic API
-              key instead of ours. You pay Anthropic only for what you use; a
+              {site.name} is free, so the AI runs on your own Anthropic API key
+              instead of ours. You pay Anthropic only for what you use; a
               typical video costs a few cents.
             </CardDescription>
           </CardHeader>

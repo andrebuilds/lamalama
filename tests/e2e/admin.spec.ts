@@ -92,7 +92,10 @@ test("an admin adds a user, deactivates them and finds both in the log", async (
 
   // The admin's own row has no actions: admins can't be deactivated.
   await page.goto(`/admin/users?q=${adminUser.id}`)
-  const ownRow = page.getByRole("row").filter({ hasText: adminUser.email })
+  // Katherine's email contains the admin's, so match the email exactly.
+  const ownRow = page
+    .getByRole("row")
+    .filter({ has: page.getByText(adminUser.email, { exact: true }) })
   await expect(ownRow.getByText("Admin", { exact: true })).toBeVisible()
   await expect(ownRow.getByRole("button")).toHaveCount(0)
 

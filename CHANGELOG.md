@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `/api/health` answers 200 when the app reaches its database (503 otherwise), for the host's healthcheck and the post-deploy smoke test.
+- A CI/CD pipeline (see `docs/ci-cd.md`): one required `CI ok` check with end-to-end tests on desktop and mobile, migration checks, a `Security ok` check (CodeQL, gitleaks, npm audit, dependency review), automatic GitHub releases from this file, and a smoke test of the live site after every deploy.
 - Privacy Policy, Terms of Service and Cookie Policy pages (`/privacy`, `/terms`, `/cookies`), written for the GDPR and the EU Digital Services Act, linked from the footer, the sign-in and sign-up pages and the sitemap.
 - A cookie notice with a cookie-eating llama. LamaLama sets only technical cookies, so it informs and doesn't ask for consent.
 - `www.` redirects to the app's own domain.
@@ -20,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - LamaLama is no longer open source: new code is proprietary (see `LICENSE`). The hosted service stays free. Removed the GitHub star counter, the contribution guide, the code of conduct, sponsorship and issue templates; the site, emails, Terms and Privacy Policy no longer describe the code as open source.
 - The footer's author avatar loads through the app's image optimizer, so visitors' browsers no longer contact GitHub.
 - Daily limits per user, across all their workspaces, on new workspaces, invitations, clip uploads and exports (`userLimits` in `src/shared/config/limits.ts`).
+
+### Fixed
+
+- Text on primary buttons and badges, and muted text on grey fills, now meet WCAG AA contrast (4.5:1); `contrast.test.ts` checks the theme's hex tokens too.
 
 ### Security
 

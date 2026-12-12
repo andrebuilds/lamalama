@@ -90,8 +90,7 @@ export function UserRowActions({
           <AlertDialogTitle>Deactivate {name}?</AlertDialogTitle>
           <AlertDialogDescription>
             They’re signed out everywhere and can’t sign in again until you
-            reactivate the account. Their workspaces, clips and videos are
-            kept.
+            reactivate the account. Their workspaces, clips and videos are kept.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

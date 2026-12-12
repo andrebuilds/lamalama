@@ -2,11 +2,7 @@ import { SearchIcon, UsersIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import {
-  listUsers,
-  listUsersParamsSchema,
-  UsersTable,
-} from "@/features/admin"
+import { listUsers, listUsersParamsSchema, UsersTable } from "@/features/admin"
 import { requireAdmin } from "@/features/auth"
 import { cn } from "@/shared/lib/utils"
 import { Button, buttonVariants } from "@/shared/ui/button"
@@ -83,8 +79,7 @@ export default async function AdminUsersPage({
         className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
       >
         <span>
-          {total} {total === 1 ? "user" : "users"} · page {page} of{" "}
-          {pageCount}
+          {total} {total === 1 ? "user" : "users"} · page {page} of {pageCount}
         </span>
         <div className="flex gap-2">
           <PageLink href={pageHref(page - 1)} disabled={page <= 1}>
@@ -111,7 +106,10 @@ function PageLink({
   const className = cn(buttonVariants({ variant: "outline", size: "sm" }))
   if (disabled) {
     return (
-      <span aria-disabled className={cn(className, "pointer-events-none opacity-50")}>
+      <span
+        aria-disabled
+        className={cn(className, "pointer-events-none opacity-50")}
+      >
         {children}
       </span>
     )
