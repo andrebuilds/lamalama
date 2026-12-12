@@ -1,15 +1,31 @@
 name: CI
 
+# Every pull request and every push to main. One required check: `CI ok`.
+#
+# Jobs for parts a pull request doesn't touch are skipped, and a skipped job
+# counts as passed, so a docs-only pull request is never stuck. On main every
+# job runs: it is what Railway deploys (with "Wait for CI" on, a red main is
+# never deployed).
+#
+# No secrets: everything runs against a Postgres service container and a local
+# SeaweedFS S3 server, with placeholder values that pass env validation. Pull
+# requests from forks get nothing more than read access to the code.
+
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+  workflow_dispatch:
 
-# Env for the check job. Only DATABASE_URL points somewhere real (the Postgres
-# service container below); everything else is a placeholder that passes env
-# validation. Tests never contact Google, GitHub, Resend, Anthropic or Neon;
-# storage tests run against the local S3 server below.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
+  NODE_VERSION: "22"
   DATABASE_URL: postgresql://postgres:postgres@localhost:5432/lamalama
   DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/lamalama
   BETTER_AUTH_SECRET: ci-only-4f9c2a7e1b8d3c6f0a5e9b2d7c1f4a8e
@@ -27,17 +43,98 @@ env:
   AI_VISION: "off"
   # CI-only placeholder: encrypts workspace API keys saved during tests.
   APP_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
-  # Storage: a local SeaweedFS S3 server started in each job (open source,
-  # no account). Dummy credentials from .github/s3-ci.json.
+  # Storage: a local SeaweedFS S3 server started in each job that needs it
+  # (open source, no account). Dummy credentials from .github/s3-ci.json.
   AWS_ACCESS_KEY_ID: ci-access
   AWS_SECRET_ACCESS_KEY: ci-secret-key
   AWS_ENDPOINT_URL_S3: http://localhost:8333
   AWS_REGION: us-east-1
   STORAGE_TESTS: "1"
   NEXT_PUBLIC_APP_URL: http://localhost:3100
+  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  check:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+      migrations: ${{ steps.filter.outputs.migrations }}
+      worker-image: ${{ steps.filter.outputs.worker-image }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # On main every job runs, whatever changed.
+          base: ${{ github.event_name == 'push' && github.event.before || '' }}
+          filters: |
+            ci: &ci
+              - '.github/workflows/ci.yml'
+              - '.github/s3-ci.json'
+              - 'package.json'
+              - 'package-lock.json'
+            app:
+              - *ci
+              - 'src/**'
+              - 'prisma/**'
+              - 'public/**'
+              - 'tests/**'
+              - 'scripts/**'
+              - '*.config.*'
+              - 'neon.ts'
+              - 'tsconfig.json'
+              - 'components.json'
+              - '.prettierrc'
+              - '.prettierignore'
+            migrations:
+              - *ci
+              - 'prisma/**'
+            worker-image:
+              - *ci
+              - 'Dockerfile.worker'
+            workflows:
+              - '.github/**'
+
+  secrets-guard:
+    name: No secrets in the repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: No env files tracked by git
+        run: |
+          files=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v -E '\.env\.example$' || true)
+          if [ -n "$files" ]; then
+            echo "::error::These env files are tracked by git: $files"
+            exit 1
+          fi
+      # Lists file names only, so a leaked value never reaches the log.
+      - name: No private notes tracked by git
+        run: |
+          files=$(git ls-files | grep -E -i '(^|/)(ROADMAP\.private\.md|implementazioni\.(md|pdf)|monetizzazione\.md|security-checklist\.txt)$' || true)
+          if [ -n "$files" ]; then
+            echo "::error::Private notes are tracked by git: $files"
+            exit 1
+          fi
+      - name: No key patterns in the code
+        run: |
+          if git grep -lI -E 'sk-ant-api[0-9]{2}-[0-9A-Za-z_-]{20,}|re_[0-9A-Za-z]{8}_[0-9A-Za-z]{20,}|AKIA[0-9A-Z]{16}|ghp_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{40,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(ql)?://[^:@/ ]+:[^@/ ]{12,}@[a-z0-9-]+\.[a-z0-9.-]*neon\.tech' -- . ':!*.md' ':!package-lock.json'; then
+            echo "::error::A secret may be committed in the files above."
+            exit 1
+          fi
+
+  checks:
+    name: Lint, types, unit tests and build
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -53,37 +150,248 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
       # Exports render in Chrome Headless Shell, which Remotion downloads on
       # first use (~190 MB); restored after npm ci, which clears node_modules.
       - name: Cache Remotion's headless browser
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: remotion-browser-${{ runner.os }}-
       - name: Start S3 server (SeaweedFS)
-        run: |
-          docker run -d --name s3 -p 8333:8333 \
-            -v "$PWD/.github/s3-ci.json:/etc/seaweedfs/s3.json:ro" \
-            chrislusf/seaweedfs:4.47 server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
-          for i in $(seq 1 60); do
-            curl -s -o /dev/null http://localhost:8333 && break
-            sleep 1
-          done
+        run: .github/scripts/start-s3.sh
       - run: npm run storage:cors -- --create-bucket
       - run: npm run lint
       - run: npm run typecheck
-      - run: npx prettier --check "src/**/*.{ts,tsx}"
+      - name: Formatting
+        run: npx prettier --check "src/**/*.{ts,tsx}"
       # Fresh database: apply every migration exactly as production would.
       - run: npx prisma migrate deploy
       # The export render test runs headless Chrome: its system libraries.
       - run: npx playwright install-deps chromium
-      # Includes the database tests (they run whenever DATABASE_URL is set).
+      # Includes the database and storage tests (they run when their
+      # services are configured).
       - run: npm test
       - run: npm run build
+
+  migrations:
+    name: Database migrations
+    needs: changes
+    if: needs.changes.outputs.migrations == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: migrations
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/migrations
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/migrations
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The guard below compares with the target branch.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Prisma checksums every migration: an applied one that changes breaks
+      # `migrate deploy` in production.
+      - name: Applied migrations are not edited
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-status "origin/$BASE...HEAD" -- prisma/migrations | grep -E '^(M|D|R)' || true)
+          if [ -n "$changed" ]; then
+            echo "::error::Applied migrations must not be edited, deleted or renamed; add a new one instead."
+            echo "$changed"
+            exit 1
+          fi
+      - name: Schema is valid
+        run: npx prisma validate
+      # Applies every migration to an empty database, then compares that
+      # database with schema.prisma: a schema change without its migration,
+      # or a migration that doesn't match the schema, fails here.
+      - name: Migrations apply on an empty database
+        run: npx prisma migrate deploy
+      - name: Schema and migrations agree
+        run: |
+          if ! npx prisma migrate diff \
+            --from-config-datasource \
+            --to-schema prisma/schema.prisma \
+            --exit-code > /dev/null; then
+            echo "::error::schema.prisma and the migrations disagree: create the missing migration (npm run db:migrate -- --name <name>)."
+            npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script || true
+            exit 1
+          fi
+
+  e2e:
+    name: End-to-end (Playwright, desktop and mobile)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lamalama
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Cache Remotion's headless browser
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.remotion
+          key: remotion-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: remotion-browser-${{ runner.os }}-
+      - name: Start S3 server (SeaweedFS)
+        run: .github/scripts/start-s3.sh
+      - run: npm run storage:cors -- --create-bucket
+      - run: npx prisma migrate deploy
+      - run: npx playwright install --with-deps chromium
+      # Builds and starts the app on port 3100 and the job worker
+      # (playwright.config.ts), then runs every spec on desktop and at 375px.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  worker-image:
+    name: Worker image builds
+    needs: changes
+    if: needs.changes.outputs.worker-image == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build Dockerfile.worker
+        run: docker build -f Dockerfile.worker -t lamalama-worker:ci .
+
+  workflows:
+    name: Workflow lint
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: actionlint
+        run: |
+          python -m pip install --quiet actionlint-py==1.7.12.25
+          actionlint
+
+  changelog:
+    name: Changelog updated
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check CHANGELOG.md
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node .github/scripts/check-changelog.mjs
+
+  pr-title:
+    name: PR title (Conventional Commits)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            build
+            ci
+            chore
+            revert
+            style
+          requireScope: false
+          subjectPattern: ^(?![A-Z]).+$
+          subjectPatternError: Start the summary with a lowercase letter, like the commits.
+
+  # ---------- The one required check ----------
+
+  ci-ok:
+    name: CI ok
+    if: always()
+    needs:
+      [
+        changes,
+        secrets-guard,
+        checks,
+        migrations,
+        e2e,
+        worker-image,
+        workflows,
+        changelog,
+        pr-title,
+      ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or was not needed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled")] | length')
+          if [ "$bad" -ne 0 ]; then echo "::error::$bad job(s) failed."; exit 1; fi

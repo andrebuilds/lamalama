@@ -17,7 +17,11 @@ const actions = await import("../actions")
 const service = await import("../service")
 const { revalidatePath } = await import("next/cache")
 
-const admin = { id: "admin-1", name: "Grace Hopper", email: "grace@example.com" }
+const admin = {
+  id: "admin-1",
+  name: "Grace Hopper",
+  email: "grace@example.com",
+}
 
 function userForm(name: string, email: string) {
   const formData = new FormData()
@@ -38,10 +42,16 @@ describe("admin actions for a non-admin", () => {
   })
 
   it.each([
-    ["createUser", () => actions.createUser(null, userForm("Ada", "ada@example.com"))],
+    [
+      "createUser",
+      () => actions.createUser(null, userForm("Ada", "ada@example.com")),
+    ],
     ["deactivateUser", () => actions.deactivateUser("user-1")],
     ["reactivateUser", () => actions.reactivateUser("user-1")],
-    ["updateSetting", () => actions.updateSetting({ key: "maintenance", value: true })],
+    [
+      "updateSetting",
+      () => actions.updateSetting({ key: "maintenance", value: true }),
+    ],
   ])("%s redirects to the dashboard and changes nothing", async (_, run) => {
     await expect(run()).rejects.toMatchObject({
       digest: expect.stringContaining("/dashboard"),
@@ -78,7 +88,10 @@ describe("createUser", () => {
   })
 
   it("returns field errors for a bad name or email", async () => {
-    const result = await actions.createUser(null, userForm("  ", "not-an-email"))
+    const result = await actions.createUser(
+      null,
+      userForm("  ", "not-an-email")
+    )
 
     expect(result).toMatchObject({
       ok: false,
@@ -93,7 +106,10 @@ describe("createUser", () => {
 
 describe("updateSetting", () => {
   it("saves one known switch", async () => {
-    const result = await actions.updateSetting({ key: "signupsOpen", value: false })
+    const result = await actions.updateSetting({
+      key: "signupsOpen",
+      value: false,
+    })
 
     expect(result).toEqual({
       ok: true,
@@ -108,7 +124,10 @@ describe("updateSetting", () => {
   })
 
   it("refuses an unknown setting", async () => {
-    const result = await actions.updateSetting({ key: "retention", value: true })
+    const result = await actions.updateSetting({
+      key: "retention",
+      value: true,
+    })
 
     expect(result).toMatchObject({ ok: false, error: { code: "VALIDATION" } })
     expect(service.setAppSetting).not.toHaveBeenCalled()

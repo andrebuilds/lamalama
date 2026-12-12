@@ -1,0 +1,83 @@
+name: Release
+
+# Publishes the GitHub release for the newest version in CHANGELOG.md.
+#
+# To release, in a pull request: move the "## [Unreleased]" items into a new
+# "## [X.Y.Z] - YYYY-MM-DD" section (keep an empty "## [Unreleased]" above
+# it) and set the same "version" in package.json. When it is merged, this
+# workflow tags the merge commit vX.Y.Z and publishes the release with that
+# section as its notes. A version that already has a release is skipped.
+
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: GitHub release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      # Create the tag and the release.
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the newest version
+        id: version
+        run: |
+          version=$(grep -m1 -oP '^## \[\K[0-9]+\.[0-9]+\.[0-9]+(?=\])' CHANGELOG.md || true)
+          if [ -z "$version" ]; then
+            echo "No released version in CHANGELOG.md yet: nothing to do."
+            exit 0
+          fi
+          package_version=$(node -p "require('./package.json').version")
+          if [ "$version" != "$package_version" ]; then
+            echo "::error::CHANGELOG.md says $version but package.json says $package_version."
+            exit 1
+          fi
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "v$version is already released."
+            exit 0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The notes are the version's section, without its heading.
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::The $VERSION section of CHANGELOG.md is empty."
+            exit 1
+          fi
+          previous=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName // ""')
+          if [ -n "$previous" ]; then
+            printf '\n**Full changes:** https://github.com/%s/compare/%s...v%s\n' \
+              "$GITHUB_REPOSITORY" "$previous" "$VERSION" >> notes.md
+          fi
+          gh release create "v$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "LamaLama $VERSION" \
+            --notes-file notes.md \
+            --latest

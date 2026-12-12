@@ -1,0 +1,37 @@
+# Weekly dependency updates, grouped so each ecosystem is one pull request.
+# Security fixes come at once, outside the schedule.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      { interval: weekly, day: monday, time: "06:00", timezone: Europe/Rome }
+    open-pull-requests-limit: 5
+    commit-message: { prefix: "chore(deps)" }
+    groups:
+      # Remotion packages must move together, at the same exact version.
+      remotion:
+        patterns: ["remotion", "@remotion/*"]
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+    ignore:
+      # Major versions are upgraded by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      { interval: weekly, day: monday, time: "06:00", timezone: Europe/Rome }
+    commit-message: { prefix: "ci" }
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      { interval: weekly, day: monday, time: "06:00", timezone: Europe/Rome }
+    commit-message: { prefix: "chore(deps)" }

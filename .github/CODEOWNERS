@@ -1,0 +1,15 @@
+# Every change needs the maintainer's review before it reaches main.
+* @andrebuilds
+
+# Listed so they stay owned if more owners join: CI and release, security-
+# sensitive code and the database.
+/.github/                   @andrebuilds
+/src/features/auth/         @andrebuilds
+/src/features/workspaces/   @andrebuilds
+/src/features/ai-keys/      @andrebuilds
+/src/features/admin/        @andrebuilds
+/src/shared/net/            @andrebuilds
+/src/shared/lib/secrets.ts  @andrebuilds
+/src/proxy.ts               @andrebuilds
+/prisma/                    @andrebuilds
+/Dockerfile.worker          @andrebuilds
