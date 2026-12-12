@@ -65,6 +65,10 @@ You need Node.js 22+, a Postgres database and an S3-compatible bucket. The READM
 
 Pull requests from forks run CI only after a maintainer approves the run, and they never see repository secrets.
 
+## Releases
+
+Maintainers release by bumping `version` in `package.json` and moving the changes in `CHANGELOG.md` under `## [x.y.z] - YYYY-MM-DD`, in a pull request. Once it is merged, the Release workflow tags the commit `vx.y.z` and publishes a GitHub release with that CHANGELOG section. Contributors only add their changes under `## [Unreleased]`.
+
 ## Commit messages
 
 Write short, imperative commit subjects that say what changed, for example:

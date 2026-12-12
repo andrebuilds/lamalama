@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - New `TRADEMARKS.md`: the name, logo and llama illustrations are not covered by the code licence; public forks use their own brand.
 - Restored the contribution guide, the Code of Conduct, issue and pull request templates and the GitHub star counter. Contributions need a DCO sign-off (`git commit -s`), and AI-assisted contributions must be disclosed and reviewed by their author.
 - GitHub Sponsors: a Sponsor link in the site footer, the app header, the home page, the README and `.github/FUNDING.yml`, plus a new Help Center topic, "Open source and support".
+- Releases are automatic: when a new `version` in `package.json` reaches `main`, the Release workflow tags it and publishes a GitHub release with its CHANGELOG section.
 - `NEXT_PUBLIC_SOURCE_URL` sets the "source code" link, so a public fork can point it at the code it runs, as the AGPL-3.0 asks.
 - The site, emails, `llms.txt`, Terms of Service and Privacy Policy describe the code as open source again.
 - The footer's author avatar loads through the app's image optimizer, so visitors' browsers no longer contact GitHub.
