@@ -167,6 +167,13 @@ jobs:
           path: node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: remotion-browser-${{ runner.os }}-
+      # Next's build cache: unchanged pages and modules aren't rebuilt.
+      - name: Cache Next.js build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts') }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - name: Start S3 server (SeaweedFS)
         run: .github/scripts/start-s3.sh
       - run: npm run storage:cors -- --create-bucket
@@ -247,7 +254,7 @@ jobs:
           fi
 
   e2e:
-    name: End-to-end (Playwright, desktop and mobile)
+    name: End-to-end (Playwright)
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
@@ -280,6 +287,13 @@ jobs:
           path: node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: remotion-browser-${{ runner.os }}-
+      # Next's build cache: unchanged pages and modules aren't rebuilt.
+      - name: Cache Next.js build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts') }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - name: Start S3 server (SeaweedFS)
         run: .github/scripts/start-s3.sh
       - run: npm run storage:cors -- --create-bucket
@@ -288,7 +302,12 @@ jobs:
       # Builds and starts the app on port 3100 and the job worker
       # (playwright.config.ts), then runs every spec on desktop and at 375px.
       # One retry absorbs a rare timing hiccup; a real failure still fails.
-      - run: npm run test:e2e -- --retries=1
+      # Pull requests run the desktop project; main also runs mobile (375px)
+      # before it deploys, so nothing reaches production untested.
+      - name: Playwright
+        env:
+          PROJECTS: ${{ github.event_name == 'pull_request' && '--project=desktop' || '' }}
+        run: npm run test:e2e -- $PROJECTS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
