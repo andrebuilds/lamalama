@@ -306,8 +306,13 @@ jobs:
       # before it deploys, so nothing reaches production untested.
       - name: Playwright
         env:
-          PROJECTS: ${{ github.event_name == 'pull_request' && '--project=desktop' || '' }}
-        run: npm run test:e2e -- $PROJECTS
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            npm run test:e2e -- --project=desktop
+          else
+            npm run test:e2e
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
