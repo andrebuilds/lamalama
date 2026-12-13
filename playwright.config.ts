@@ -7,7 +7,10 @@ export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  retries: process.env.CI ? 1 : 0,
+  // GitHub's standard runners have 2 cores, so Playwright's default (half
+  // the cores) ran one test at a time. Tests are independent: run two.
+  workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI ? "github" : "list",
   // Locally every test talks to Neon over the internet while the app and
   // the worker run too; 5s per assertion was too tight under that load.
