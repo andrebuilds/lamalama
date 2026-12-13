@@ -76,6 +76,9 @@ const envSchema = z.object({
     ),
 
   NEXT_PUBLIC_APP_URL: z.url(),
+  // Where the running code's source is published (AGPL-3.0, section 13).
+  // Forks that run a public instance point it at their own repository.
+  NEXT_PUBLIC_SOURCE_URL: z.url().optional(),
 })
 
 export type Env = z.infer<typeof envSchema>

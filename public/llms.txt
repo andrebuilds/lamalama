@@ -1,6 +1,6 @@
 # LamaLama
 
-> LamaLama is a free video editor that runs in the browser and turns a plain screen recording into a polished product video. You record or upload your app, an AI finds the key moments and directs a first cut (camera moves on a 3D stage, text, motion graphics), you polish it in a real editor, then export an MP4 in 16:9, 9:16, 1:1 or 4:5 or share a public link.
+> LamaLama is a free, open-source (AGPL-3.0) video editor that runs in the browser and turns a plain screen recording into a polished product video. You record or upload your app, an AI finds the key moments and directs a first cut (camera moves on a 3D stage, text, motion graphics), you polish it in a real editor, then export an MP4 in 16:9, 9:16, 1:1 or 4:5 or share a public link.
 
 Who it's for: founders, indie hackers, product and marketing teams who need launch videos, feature announcements, walkthroughs and social clips without an editor, an agency or desktop software.
 
@@ -11,6 +11,7 @@ Key facts:
 - Clips: up to 10 minutes and 1 GB each.
 - Teams: shared workspaces with Owner, Admin, Editor and Viewer roles, or custom per-member permissions.
 - Sign in with Google, GitHub or an email magic link.
+- Self-hostable: Next.js, PostgreSQL, any S3-compatible bucket and a background worker. Rendering uses Remotion, which has its own licence (free for individuals and companies of up to 3 people).
 - Created and maintained by Andrea D'Ambrosio (https://github.com/andrebuilds).
 
 ## Product
@@ -29,8 +30,19 @@ Key facts:
 - Videos: clips joined in order with transitions, with versioned saves
 - Export and share: MP4 in every aspect ratio, or a revocable public share link
 
+## Docs
+
+- [README](https://github.com/andrebuilds/lamalama/blob/main/README.md): features, tech stack, setup, configuration and self-hosting
+- [Contributing guide](https://github.com/andrebuilds/lamalama/blob/main/CONTRIBUTING.md): architecture and how to send changes
+- [Changelog](https://github.com/andrebuilds/lamalama/blob/main/CHANGELOG.md)
+
 ## Optional
 
+- [Source code on GitHub](https://github.com/andrebuilds/lamalama)
+- [Report a bug](https://github.com/andrebuilds/lamalama/issues/new?template=bug_report.yml)
+- [Security policy](https://github.com/andrebuilds/lamalama/blob/main/SECURITY.md)
+- [AGPL-3.0 License](https://github.com/andrebuilds/lamalama/blob/main/LICENSE) and [trademark policy](https://github.com/andrebuilds/lamalama/blob/main/TRADEMARKS.md)
+- [Remotion licence](https://www.remotion.dev/license)
 - [Terms of Service](https://lamalama.video/terms), [Privacy Policy](https://lamalama.video/privacy) and [Cookie Policy](https://lamalama.video/cookies)
+- [Sponsor LamaLama on GitHub](https://github.com/sponsors/andrebuilds)
 - Contact: hello@lamalama.video
-- Security reports: security@lamalama.video

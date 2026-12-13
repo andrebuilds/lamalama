@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
 - `/api/health` answers 200 when the app reaches its database (503 otherwise), for the host's healthcheck and the post-deploy smoke test.
@@ -19,7 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- LamaLama is no longer open source: new code is proprietary (see `LICENSE`). The hosted service stays free. Removed the GitHub star counter, the contribution guide, the code of conduct, sponsorship and issue templates; the site, emails, Terms and Privacy Policy no longer describe the code as open source.
+- **LamaLama is open source again, now under the GNU AGPL-3.0** (`AGPL-3.0-only`). From 25 October to 12 December 2026 new code was proprietary and the repository private; that code is now released under the AGPL-3.0 too. Code published under the MIT License before 25 October, including v0.1.0, stays MIT for copies obtained then.
+- New `TRADEMARKS.md`: the name, logo and llama illustrations are not covered by the code licence; public forks use their own brand.
+- Restored the contribution guide, the Code of Conduct, issue and pull request templates and the GitHub star counter. Contributions need a DCO sign-off (`git commit -s`), and AI-assisted contributions must be disclosed and reviewed by their author.
+- GitHub Sponsors: a Sponsor link in the site footer, the app header, the home page, the README and `.github/FUNDING.yml`, plus a new Help Center topic, "Open source and support".
+- `NEXT_PUBLIC_SOURCE_URL` sets the "source code" link, so a public fork can point it at the code it runs, as the AGPL-3.0 asks.
+- The site, emails, `llms.txt`, Terms of Service and Privacy Policy describe the code as open source again.
 - The footer's author avatar loads through the app's image optimizer, so visitors' browsers no longer contact GitHub.
 - Daily limits per user, across all their workspaces, on new workspaces, invitations, clip uploads and exports (`userLimits` in `src/shared/config/limits.ts`).
 
@@ -30,7 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Security
 
 - Updated dependencies with critical and high security advisories: Next.js 16.5.1 (remote code execution in the image optimizer and `use cache`), better-auth 1.7.30 (sign-in as another user through OAuth state), Remotion 4.0.549, zod 4.6.7, undici and Prisma 7.10.1, plus overrides for vulnerable copies deeper in the tree.
-- Next.js 16.3.8 and sharp 0.35.5, with the fixes for the image optimizer SSRF and cache poisoning advisories.
+- sharp 0.35.5, with the fix for the image optimizer SSRF and cache poisoning advisories.
 - A GitHub sign-in links to an existing account only when GitHub has verified the email.
 - Sign-in links are limited per email address as well as per IP, and saving an AI key is limited per user.
 - Better Auth's raw `update-user` endpoint is off: the profile form is the only way to change your name.
@@ -56,5 +63,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Search-ready site: sitemap, robots.txt, structured data and `llms.txt`.
 - Llamageddon: press "Make it rain" in the dashboard header.
 
-[Unreleased]: https://github.com/andrebuilds/lamalama/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/andrebuilds/lamalama/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/andrebuilds/lamalama/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/andrebuilds/lamalama/releases/tag/v0.1.0
