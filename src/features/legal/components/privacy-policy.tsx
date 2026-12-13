@@ -26,6 +26,11 @@ export function PrivacyPolicy() {
         appointed a Data Protection Officer: the law doesn&apos;t require one
         for a service of this size.
       </p>
+      <p>
+        LamaLama&apos;s code is open source. This policy covers only the hosted
+        service at lamalama.video: if you run your own copy, you are the
+        controller of the data it processes.
+      </p>
 
       <h2>2. What we collect</h2>
       <h3>Your account</h3>

@@ -5,8 +5,10 @@ import Link from "next/link"
 import { site } from "@/shared/config/site"
 import { cn } from "@/shared/lib/utils"
 import { buttonVariants } from "@/shared/ui/button"
+import { GitHubLink } from "@/shared/ui/github-link"
 import { Logo } from "@/shared/ui/logo"
 import { Separator } from "@/shared/ui/separator"
+import { SponsorLink } from "@/shared/ui/sponsor-link"
 import { ThemeToggle } from "@/shared/ui/theme-toggle"
 
 const legalLinks = [
@@ -41,7 +43,7 @@ export async function SiteFooter() {
         <p className="flex items-center gap-2">
           <Logo className="size-6" />
           <span className="flex flex-wrap items-center gap-x-1.5">
-            {site.name} is free, crafted by{" "}
+            {site.name} is free and open source, crafted by{" "}
             <a
               href={site.author.url}
               target="_blank"
@@ -73,6 +75,12 @@ export async function SiteFooter() {
               </Link>
             ))}
           </nav>
+          <Separator
+            orientation="vertical"
+            className="mx-1.5 data-vertical:h-4 data-vertical:self-auto"
+          />
+          <GitHubLink />
+          <SponsorLink />
           <Separator
             orientation="vertical"
             className="mx-1.5 data-vertical:h-4 data-vertical:self-auto"

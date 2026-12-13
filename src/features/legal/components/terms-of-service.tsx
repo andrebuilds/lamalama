@@ -1,5 +1,7 @@
 import Link from "next/link"
 
+import { site } from "@/shared/config/site"
+
 import { legal } from "../lib/legal"
 import { LegalDocument } from "./legal-document"
 
@@ -125,13 +127,16 @@ export function TermsOfService() {
         whoever gets the address. Turn a link off when you no longer need it.
       </p>
 
-      <h2>8. Our rights</h2>
+      <h2>8. Open source</h2>
       <p>
-        LamaLama&apos;s software, design, name and logo belong to us and are
-        protected by copyright and trademark law. Using the service gives you no
-        rights to them beyond using LamaLama as these terms allow: please
-        don&apos;t copy, modify, reverse engineer or redistribute the software,
-        except where the law allows it regardless of these terms.
+        LamaLama&apos;s code is published on{" "}
+        <a href={site.repo} target="_blank" rel="noreferrer">
+          GitHub
+        </a>{" "}
+        under the GNU Affero General Public License v3.0, which governs the
+        code. These terms govern only the hosted service at lamalama.video. The
+        name, logo and llama illustrations are not covered by the code license:
+        our trademark policy is in the repository.
       </p>
 
       <h2>9. Reporting illegal content</h2>

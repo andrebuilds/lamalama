@@ -1,6 +1,7 @@
 import {
   ClapperboardIcon,
   FilmIcon,
+  HeartHandshakeIcon,
   KeyRoundIcon,
   PaletteIcon,
   RocketIcon,
@@ -38,11 +39,12 @@ export const helpTopics: HelpTopic[] = [
         question: "What is LamaLama?",
         answer: (
           <p>
-            {site.name} is a free video editor that runs in your browser. It
-            turns a plain screen recording of your app into a polished product
-            video: camera moves on a 3D stage, text, motion graphics and
-            transitions. You record or upload your app, the AI can direct a
-            first cut, you polish it, then you export an MP4 or share a link.
+            {site.name} is a free, open-source video editor that runs in your
+            browser. It turns a plain screen recording of your app into a
+            polished product video: camera moves on a 3D stage, text, motion
+            graphics and transitions. You record or upload your app, the AI can
+            direct a first cut, you polish it, then you export an MP4 or share a
+            link.
           </p>
         ),
       },
@@ -462,6 +464,89 @@ export const helpTopics: HelpTopic[] = [
           <p>
             Llamageddon. Press <strong>Make it rain</strong> next to the logo,
             or in the header of the app, and find out.
+          </p>
+        ),
+      },
+    ],
+  },
+  {
+    id: "open-source",
+    title: "Open source and support",
+    summary: "The code, running your own copy, and helping the project.",
+    icon: HeartHandshakeIcon,
+    articles: [
+      {
+        question: "Is LamaLama open source?",
+        answer: (
+          <p>
+            Yes. The code is on{" "}
+            <a href={site.repo} target="_blank" rel="noreferrer">
+              GitHub
+            </a>{" "}
+            under the GNU Affero General Public License v3.0 (AGPL-3.0): you can
+            read it, run it, change it and share it. If you run a changed copy
+            for other people, the licence asks you to share your changes with
+            them too. The name, logo and llamas stay ours, so a public copy
+            needs its own brand.
+          </p>
+        ),
+      },
+      {
+        question: "Can I run my own copy?",
+        answer: (
+          <p>
+            Yes. You need Node.js, a PostgreSQL database and an S3-compatible
+            bucket: the{" "}
+            <a
+              href={`${site.repo}#self-hosting`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              README
+            </a>{" "}
+            explains the setup step by step. Video rendering uses Remotion,
+            which is free for individuals and companies of up to 3 people;
+            larger companies need a Remotion company licence.
+          </p>
+        ),
+      },
+      {
+        question: "How can I support LamaLama?",
+        answer: (
+          <ul>
+            <li>
+              Become a sponsor on{" "}
+              <a href={site.sponsor} target="_blank" rel="noreferrer">
+                GitHub Sponsors
+              </a>
+              : it pays for servers and keeps the service free.
+            </li>
+            <li>
+              Star the{" "}
+              <a href={site.repo} target="_blank" rel="noreferrer">
+                repository
+              </a>{" "}
+              and share {site.name} with someone who needs product videos.
+            </li>
+            <li>
+              Report bugs, suggest features or send a fix: start from the
+              contributing guide in the repository.
+            </li>
+          </ul>
+        ),
+      },
+      {
+        question: "Where do I report a bug or a security problem?",
+        answer: (
+          <p>
+            Bugs and ideas go to the{" "}
+            <a href={`${site.repo}/issues`} target="_blank" rel="noreferrer">
+              issues on GitHub
+            </a>
+            . Security problems never go in public: report them privately from
+            the repository&apos;s Security tab, or write to{" "}
+            <a href="mailto:security@lamalama.video">security@lamalama.video</a>
+            .
           </p>
         ),
       },
