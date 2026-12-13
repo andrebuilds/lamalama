@@ -195,23 +195,27 @@ test("collapsed sidebar centres its icons", async ({
   ])
   await page.goto("/dashboard")
 
-  const offsets = await page.evaluate(() => {
-    const rail = document
-      .querySelector('[data-slot="sidebar-container"]')!
-      .getBoundingClientRect()
-    const centre = rail.left + rail.width / 2
-    return [
-      ...document.querySelectorAll(
-        '[data-slot="sidebar-container"] [data-sidebar="menu-button"]'
-      ),
-    ].map((button) => {
-      const box = button.getBoundingClientRect()
-      return Math.abs(box.left + box.width / 2 - centre)
+  // Polled: the rail may still be animating to its collapsed width.
+  const offsets = () =>
+    page.evaluate(() => {
+      const rail = document
+        .querySelector('[data-slot="sidebar-container"]')!
+        .getBoundingClientRect()
+      const centre = rail.left + rail.width / 2
+      return [
+        ...document.querySelectorAll(
+          '[data-slot="sidebar-container"] [data-sidebar="menu-button"]'
+        ),
+      ].map((button) => {
+        const box = button.getBoundingClientRect()
+        return Math.abs(box.left + box.width / 2 - centre)
+      })
     })
-  })
 
-  expect(offsets.length).toBeGreaterThan(0)
-  for (const offset of offsets) expect(offset).toBeLessThanOrEqual(0.5)
+  expect((await offsets()).length).toBeGreaterThan(0)
+  await expect
+    .poll(async () => Math.max(...(await offsets())))
+    .toBeLessThanOrEqual(0.5)
 })
 
 test("page content is a centred column", async ({

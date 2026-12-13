@@ -25,7 +25,9 @@ const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
-const SIDEBAR_WIDTH_ICON = "3rem"
+// A size-8 icon button plus the group's p-2 on both sides, in the theme's
+// --spacing (0.22rem), so collapsed icons sit exactly in the centre.
+const SIDEBAR_WIDTH_ICON = "calc(var(--spacing) * 12)"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
 type SidebarContextProps = {

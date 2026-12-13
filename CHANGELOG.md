@@ -6,10 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-12
+## [0.2.0] - 2026-12-13
 
 ### Added
 
+- `/api/health` answers 200 when the app reaches its database (503 otherwise), for the host's healthcheck and the post-deploy smoke test.
+- A CI/CD pipeline (see `docs/ci-cd.md`): one required `CI ok` check with end-to-end tests on desktop and mobile, migration checks, a `Security ok` check (CodeQL, gitleaks, npm audit, dependency review), automatic GitHub releases from this file, and a smoke test of the live site after every deploy.
 - Privacy Policy, Terms of Service and Cookie Policy pages (`/privacy`, `/terms`, `/cookies`), written for the GDPR and the EU Digital Services Act, linked from the footer, the sign-in and sign-up pages and the sitemap.
 - A cookie notice with a cookie-eating llama. LamaLama sets only technical cookies, so it informs and doesn't ask for consent.
 - `www.` redirects to the app's own domain.
@@ -23,15 +25,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - New `TRADEMARKS.md`: the name, logo and llama illustrations are not covered by the code licence; public forks use their own brand.
 - Restored the contribution guide, the Code of Conduct, issue and pull request templates and the GitHub star counter. Contributions need a DCO sign-off (`git commit -s`), and AI-assisted contributions must be disclosed and reviewed by their author.
 - GitHub Sponsors: a Sponsor link in the site footer, the app header, the home page, the README and `.github/FUNDING.yml`, plus a new Help Center topic, "Open source and support".
-- Releases are automatic: when a new `version` in `package.json` reaches `main`, the Release workflow tags it and publishes a GitHub release with its CHANGELOG section.
 - `NEXT_PUBLIC_SOURCE_URL` sets the "source code" link, so a public fork can point it at the code it runs, as the AGPL-3.0 asks.
 - The site, emails, `llms.txt`, Terms of Service and Privacy Policy describe the code as open source again.
 - The footer's author avatar loads through the app's image optimizer, so visitors' browsers no longer contact GitHub.
 - Daily limits per user, across all their workspaces, on new workspaces, invitations, clip uploads and exports (`userLimits` in `src/shared/config/limits.ts`).
 
+### Fixed
+
+- Text on primary buttons and badges, and muted text on grey fills, now meet WCAG AA contrast (4.5:1); `contrast.test.ts` checks the theme's hex tokens too.
+
 ### Security
 
-- Next.js 16.3.8 and sharp 0.35.5, with the fixes for the image optimizer SSRF and cache poisoning advisories.
+- Updated dependencies with critical and high security advisories: Next.js 16.5.1 (remote code execution in the image optimizer and `use cache`), better-auth 1.7.30 (sign-in as another user through OAuth state), Remotion 4.0.549, zod 4.6.7, undici and Prisma 7.10.1, plus overrides for vulnerable copies deeper in the tree.
+- sharp 0.35.5, with the fix for the image optimizer SSRF and cache poisoning advisories.
 - A GitHub sign-in links to an existing account only when GitHub has verified the email.
 - Sign-in links are limited per email address as well as per IP, and saving an AI key is limited per user.
 - Better Auth's raw `update-user` endpoint is off: the profile form is the only way to change your name.

@@ -201,14 +201,16 @@ export function ClipTimeline({
     <div className="relative flex flex-col gap-1.5">
       {/* The playhead: one line through every row, above everything (the
           label column and the rows' 12px insets are left out, so it sits
-          exactly on the time it shows). */}
+          exactly on the time it shows). Spacing comes from --spacing, like
+          the row's gap-2 and the ruler's mx-3, plus the strips' 1px border,
+          so 0% and 100% are the strips' inner edges, where markers sit. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-3 left-[calc(3rem+0.5rem+0.75rem)] z-40 sm:left-[calc(4rem+0.5rem+0.75rem)]"
+        className="pointer-events-none absolute inset-y-0 right-[calc(--spacing(3)+1px)] left-[calc(3rem+--spacing(2)+--spacing(3)+1px)] z-40 sm:left-[calc(4rem+--spacing(2)+--spacing(3)+1px)]"
       >
         <span
           data-testid="playhead-line"
-          className="absolute top-5 bottom-0 -ml-px w-0.5 bg-tally shadow-[0_0_0_1px_var(--background)]"
+          className="absolute top-5 bottom-0 w-0.5 -translate-x-1/2 bg-tally shadow-[0_0_0_1px_var(--background)]"
           style={{ left: `${playhead}%` }}
         />
       </div>

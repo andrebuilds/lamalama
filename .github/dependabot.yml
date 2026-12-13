@@ -1,29 +1,42 @@
+# Weekly dependency updates, grouped so each ecosystem is one pull request.
+# Security fixes come at once, outside the schedule.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      { interval: weekly, day: monday, time: "06:00", timezone: Europe/Rome }
     open-pull-requests-limit: 5
-    # Only security fixes and grouped minor/patch updates; majors stay manual.
+    commit-message: { prefix: "chore(deps)" }
     groups:
       # Remotion packages must move together, at the same exact version.
       remotion:
         patterns: ["remotion", "@remotion/*"]
-      npm-minor-and-patch:
-        update-types: ["minor", "patch"]
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
     ignore:
+      # Major versions are upgraded by hand.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-    commit-message:
-      prefix: "chore(deps)"
-
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      { interval: weekly, day: monday, time: "06:00", timezone: Europe/Rome }
+    commit-message: { prefix: "ci" }
     groups:
       actions:
         patterns: ["*"]
-    commit-message:
-      prefix: "chore(ci)"
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      { interval: weekly, day: monday, time: "06:00", timezone: Europe/Rome }
+    commit-message: { prefix: "chore(deps)" }
+    ignore:
+      # The worker's Node major follows .nvmrc and package.json "engines",
+      # which the web app on Railway uses too: upgraded by hand, together.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]

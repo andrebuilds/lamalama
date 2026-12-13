@@ -1,0 +1,51 @@
+editor:
+  - changed-files:
+      - any-glob-to-any-file:
+          [
+            src/features/footage/**,
+            src/features/projects/**,
+            src/shared/motion/**,
+            src/remotion/**,
+          ]
+exports:
+  - changed-files:
+      - any-glob-to-any-file:
+          [
+            src/features/exports/**,
+            src/shared/render/**,
+            src/worker/**,
+            Dockerfile.worker,
+          ]
+auth:
+  - changed-files:
+      - any-glob-to-any-file:
+          [src/features/auth/**, src/features/account/**, src/proxy.ts]
+workspaces:
+  - changed-files:
+      - any-glob-to-any-file:
+          [src/features/workspaces/**, src/features/ai-keys/**]
+admin:
+  - changed-files:
+      - any-glob-to-any-file: src/features/admin/**
+site:
+  - changed-files:
+      - any-glob-to-any-file:
+          [
+            "src/app/(marketing)/**",
+            src/features/help/**,
+            src/features/changelog/**,
+            src/features/legal/**,
+            public/**,
+          ]
+database:
+  - changed-files:
+      - any-glob-to-any-file: prisma/**
+ci:
+  - changed-files:
+      - any-glob-to-any-file: .github/**
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.md"]
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: [package.json, package-lock.json]

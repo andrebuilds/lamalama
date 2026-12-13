@@ -1,0 +1,81 @@
+name: Production smoke
+
+# After Railway has deployed the web app, checks that the live site answers.
+# Railway reports each deployment to GitHub as a deployment_status event,
+# in the environment "LamaLama/Web / production".
+#
+# It tests the public domain. Set the repository variable SITE_URL to change
+# the address (for a fork, or a staging environment later).
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Smoke test of the live site
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       contains(github.event.deployment.environment, 'Web') &&
+       contains(github.event.deployment.environment, 'production'))
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://lamalama.video' }}
+    steps:
+      - name: The app and its database answer
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            body=$(curl -sS --max-time 30 "$SITE_URL/api/health" || true)
+            if [ "$body" = '{"status":"ok"}' ]; then
+              echo "Healthy."
+              exit 0
+            fi
+            echo "Attempt $attempt: $body"
+            sleep $((attempt * 10))
+          done
+          echo "::error::/api/health did not answer ok."
+          exit 1
+
+      - name: Public pages answer 200
+        run: |
+          failed=0
+          for path in / /help /changelog /terms /privacy /cookies /sign-in /sign-up /robots.txt /sitemap.xml /llms.txt; do
+            code=000
+            for attempt in 1 2 3 4 5; do
+              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$SITE_URL$path" || true)
+              [ "$code" = 200 ] && break
+              sleep $((attempt * 6))
+            done
+            echo "$code $path"
+            [ "$code" = 200 ] || failed=1
+          done
+          [ "$failed" -eq 0 ] || echo "::error::Some public pages did not answer 200."
+          exit "$failed"
+
+      - name: Signed-out visitors are sent to sign in
+        run: |
+          location=$(curl -sS -o /dev/null -w '%{redirect_url}' --max-time 30 "$SITE_URL/dashboard")
+          echo "/dashboard → $location"
+          case "$location" in
+            */sign-in*) ;;
+            *) echo "::error::/dashboard did not redirect to /sign-in."; exit 1 ;;
+          esac
+
+      - name: Security headers
+        run: |
+          headers=$(curl -sSI --max-time 30 "$SITE_URL/")
+          for header in strict-transport-security content-security-policy x-content-type-options; do
+            if ! grep -qi "^$header:" <<< "$headers"; then
+              echo "::error::Missing header: $header"
+              exit 1
+            fi
+          done
+          echo "Security headers are present."

@@ -28,7 +28,7 @@ export type Release = {
 export const releases: Release[] = [
   {
     version: "Open source",
-    date: "2026-12-12",
+    date: "2026-12-13",
     title: "LamaLama is open source again",
     description:
       "The code behind LamaLama is public again, under the GNU AGPL-3.0. The service on lamalama.video stays free, and nothing changes in how you make your videos.",
