@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
+- Updated dependencies with critical and high security advisories: Next.js 16.5.1 (remote code execution in the image optimizer and `use cache`), better-auth 1.7.30 (sign-in as another user through OAuth state), Remotion 4.0.549, zod 4.6.7, undici and Prisma 7.10.1, plus overrides for vulnerable copies deeper in the tree.
 - Next.js 16.3.8 and sharp 0.35.5, with the fixes for the image optimizer SSRF and cache poisoning advisories.
 - A GitHub sign-in links to an existing account only when GitHub has verified the email.
 - Sign-in links are limited per email address as well as per IP, and saving an AI key is limited per user.
