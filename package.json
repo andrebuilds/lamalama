@@ -73,7 +73,7 @@
     "files-sdk": "^2.6.0",
     "lucide-react": "^1.47.0",
     "next": "16.5.1",
-    "node-html-parser": "^9.0.4",
+    "node-html-parser": "^9.0.22",
     "pg": "^8.23.0",
     "pg-boss": "^12.34.0",
     "react": "19.2.8",
