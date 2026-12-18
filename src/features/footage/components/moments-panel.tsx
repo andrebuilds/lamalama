@@ -279,14 +279,16 @@ function MomentCard({
       <div className="flex items-center gap-3">
         <button
           type="button"
-          aria-label={`Select the moment at ${time}`}
           aria-pressed={isSelected}
           onClick={onSelect}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <MomentFrame strip={strip} atMs={marker.atMs} />
           <span className="flex min-w-0 flex-col">
-            <span className="font-mono text-sm font-medium">{time}</span>
+            <span className="font-mono text-sm font-medium">
+              <span className="sr-only">Select the moment at </span>
+              {time}
+            </span>
             <span className="truncate text-xs text-muted-foreground">
               {marker.source === "AUTO" ? "Auto-detected" : "Added by you"}
             </span>
