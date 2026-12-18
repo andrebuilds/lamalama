@@ -1,6 +1,7 @@
 // Public API of the auth slice. Other code imports only from here.
 export { auth } from "./lib/auth"
 export { authErrorMessage } from "./lib/auth-errors"
+export { isFreshSession } from "./lib/fresh-session"
 export {
   getSession,
   isAdmin,

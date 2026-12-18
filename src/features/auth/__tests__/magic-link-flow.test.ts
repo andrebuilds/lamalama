@@ -127,4 +127,58 @@ describe.runIf(hasDatabase)("magic link sign-in", () => {
     })
     expect(sendEmail).toHaveBeenCalledTimes(5)
   })
+
+  it("refuses an account whose email the provider didn't verify", async () => {
+    const context = await auth.$context
+    const unverified = `unverified-${randomUUID()}@example.com`
+    await expect(
+      context.internalAdapter.createUser({
+        email: unverified,
+        name: "Unverified",
+        emailVerified: false,
+      })
+    ).rejects.toMatchObject({ body: { code: "EMAIL_NOT_VERIFIED" } })
+    expect(await db.user.count({ where: { email: unverified } })).toBe(0)
+  })
+
+  describe("staff accounts", () => {
+    const adminEmail = `magic-link-admin-${randomUUID()}@example.com`
+    let adminId: string
+
+    beforeAll(async () => {
+      ;({ id: adminId } = await db.user.create({
+        data: {
+          name: "Staff",
+          email: adminEmail,
+          emailVerified: true,
+          role: "ADMIN",
+        },
+      }))
+    })
+
+    afterAll(async () => {
+      await db.user.deleteMany({ where: { email: adminEmail } })
+    })
+
+    it("sends an admin a note to use Google or GitHub, never a link", async () => {
+      await auth.api.signInMagicLink({
+        body: { email: adminEmail, callbackURL: "/dashboard" },
+        headers: new Headers(),
+      })
+      expect(sendEmail).toHaveBeenCalledTimes(1)
+      const [{ to, subject, react }] = sendEmail.mock.calls[0]
+      expect(to).toBe(adminEmail)
+      expect(subject).toContain("Google or GitHub")
+      expect(react.props.url).toBeUndefined()
+    })
+
+    it("ends an admin session after 12 hours", async () => {
+      const context = await auth.$context
+      const session = await context.internalAdapter.createSession(adminId)
+      const hours =
+        (session.expiresAt.getTime() - Date.now()) / (60 * 60 * 1000)
+      expect(hours).toBeGreaterThan(11.9)
+      expect(hours).toBeLessThanOrEqual(12)
+    })
+  })
 })

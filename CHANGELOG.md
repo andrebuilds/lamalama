@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Security
+
+- Deleting the account needs a sign-in from the last 15 minutes (typing the email on screen proved nothing to someone at an unlocked computer). Better Auth's own sensitive endpoints use the same 15 minutes.
+- Staff (admin) accounts can't sign in with an email link any more, only with Google or GitHub, which have two-step verification; a magic-link request for them sends a note instead. Staff sessions last 12 hours instead of 7 days.
+- No account is created from a sign-in whose email the provider didn't verify (GitHub allows unverified addresses).
+
 ### Changed
 
 - `semver` is pinned to the patched releases (6.3.2 and 7.8.6) through npm overrides. Dependabot could not update it, and its failed run on `main` made Railway skip the deploy.

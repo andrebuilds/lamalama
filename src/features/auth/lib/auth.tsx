@@ -18,8 +18,14 @@ import { sendEmail } from "@/shared/email"
 import { AppError } from "@/shared/lib/errors"
 import { consumeRateLimit } from "@/shared/rate-limit"
 
+import { AdminSignInEmail } from "../emails/admin-sign-in-email"
 import { MagicLinkEmail } from "../emails/magic-link-email"
 import { WelcomeEmail } from "../emails/welcome-email"
+import { hasAdminAccess } from "./admin"
+import { FRESH_SESSION_SECONDS } from "./fresh-session"
+
+/** Staff sessions end sooner than everyone else's (7 days). */
+const ADMIN_SESSION_SECONDS = 12 * 60 * 60
 
 // BETTER_AUTH_SECRET and BETTER_AUTH_URL are read from the environment
 // (validated in env.ts); the skill says not to repeat them here.
@@ -63,6 +69,9 @@ export const auth = betterAuth({
   session: {
     // Saves a database read per request; sessions are re-checked every 5 min.
     cookieCache: { enabled: true, maxAge: 60 * 5 },
+    // Better Auth's own sensitive endpoints follow the same 15 minutes as
+    // our account deletion.
+    freshAge: FRESH_SESSION_SECONDS,
   },
 
   rateLimit: {
@@ -94,6 +103,16 @@ export const auth = betterAuth({
         // admin adds and people with an open invitation get an account.
         // OAuth and magic links redirect to /sign-in?error=SIGNUPS_CLOSED.
         before: async (user, ctx) => {
+          // GitHub can hand over an address its owner never verified.
+          // Such an account would claim someone else's email (and send
+          // them our welcome email), so it isn't created. Magic links and
+          // Google always verify; only admins add users without it.
+          if (!user.emailVerified && ctx?.path !== "/admin/create-user") {
+            throw new APIError("FORBIDDEN", {
+              code: "EMAIL_NOT_VERIFIED",
+              message: "Verify your email address first.",
+            })
+          }
           const { signupsOpen } = await getAppSettings()
           if (signupsOpen || ctx?.path === "/admin/create-user") return
           const invited = await db.invitation.findFirst({
@@ -128,7 +147,18 @@ export const auth = betterAuth({
     // Better Auth refreshes the session (at most daily, while the app is
     // in use), so it costs no write per request.
     session: {
-      create: { after: async (session) => markActive(session.userId) },
+      create: {
+        // Staff sessions last 12 hours: a forgotten admin tab is a bigger
+        // risk than a forgotten user tab. Refreshes (after a day) never
+        // reach an admin session, so 12 hours is the hard limit.
+        before: async (session) => {
+          if (!(await isAdminUser(session.userId))) return
+          const limit = new Date(Date.now() + ADMIN_SESSION_SECONDS * 1000)
+          if (session.expiresAt <= limit) return
+          return { data: { ...session, expiresAt: limit } }
+        },
+        after: async (session) => markActive(session.userId),
+      },
       update: { after: async (session) => markActive(session.userId) },
     },
   },
@@ -161,6 +191,18 @@ export const auth = betterAuth({
       storeToken: "hashed",
       rateLimit: { window: 60, max: 3 },
       sendMagicLink: async ({ email, url }) => {
+        // Admins sign in with Google or GitHub, which have two-step
+        // verification: a stolen inbox alone must not open the staff
+        // console. They get a note instead of a link. The page says "check
+        // your inbox" either way, so nobody learns who is an admin.
+        if (await isAdminEmail(email)) {
+          await sendEmail({
+            to: email,
+            subject: `Sign in to ${site.name} with Google or GitHub`,
+            react: <AdminSignInEmail />,
+          })
+          return
+        }
         await sendEmail({
           to: email,
           subject: `Your ${site.name} sign-in link`,
@@ -184,6 +226,22 @@ export const auth = betterAuth({
     nextCookies(),
   ],
 })
+
+async function isAdminUser(userId: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true },
+  })
+  return user ? hasAdminAccess(user, env.ADMIN_USER_IDS) : false
+}
+
+async function isAdminEmail(email: string) {
+  const user = await db.user.findUnique({
+    where: { email: email.toLowerCase() },
+    select: { id: true, role: true },
+  })
+  return user ? hasAdminAccess(user, env.ADMIN_USER_IDS) : false
+}
 
 async function markActive(userId: string | undefined) {
   if (!userId) return
