@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Screen readers and voice control: the GitHub star button and the moment buttons now say what they show (the accessible name includes the visible text).
 - The home page fits the screen again without scrolling: the open-source line under the call to action is gone (the footer and the Help Center already link the repository and GitHub Sponsors).
 
 ## [0.2.0] - 2026-12-13

@@ -44,7 +44,6 @@ export async function GitHubLink() {
       href={site.repo}
       target="_blank"
       rel="noreferrer"
-      aria-label={`Star ${site.name} on GitHub`}
       className={cn(
         buttonVariants({ variant: "ghost", size: "sm" }),
         "gap-1.5 px-2.5"
@@ -52,8 +51,19 @@ export async function GitHubLink() {
     >
       <GitHubMark className="size-4" />
       <span className="flex items-center gap-1 text-xs font-medium tabular-nums">
-        <StarIcon className="size-3.5 fill-current" />
-        {stars !== null ? compact.format(stars) : "Star"}
+        <StarIcon aria-hidden className="size-3.5 fill-current" />
+        {/* The accessible name keeps the visible text (WCAG 2.5.3). */}
+        {stars !== null ? (
+          <>
+            <span className="sr-only">Star {site.name} on GitHub, </span>
+            {compact.format(stars)}
+            <span className="sr-only"> stars</span>
+          </>
+        ) : (
+          <>
+            Star<span className="sr-only"> {site.name} on GitHub</span>
+          </>
+        )}
       </span>
     </a>
   )
