@@ -132,11 +132,10 @@ describe.runIf(hasDatabase)("magic link sign-in", () => {
     const context = await auth.$context
     const unverified = `unverified-${randomUUID()}@example.com`
     await expect(
-      context.internalAdapter.createUser({
-        email: unverified,
-        name: "Unverified",
-        emailVerified: false,
-      })
+      context.internalAdapter.createUser(
+        { email: unverified, name: "Unverified", emailVerified: false },
+        { method: "oauth" }
+      )
     ).rejects.toMatchObject({ body: { code: "EMAIL_NOT_VERIFIED" } })
     expect(await db.user.count({ where: { email: unverified } })).toBe(0)
   })
@@ -148,6 +147,7 @@ describe.runIf(hasDatabase)("magic link sign-in", () => {
     beforeAll(async () => {
       ;({ id: adminId } = await db.user.create({
         data: {
+          id: randomUUID(),
           name: "Staff",
           email: adminEmail,
           emailVerified: true,
@@ -174,7 +174,10 @@ describe.runIf(hasDatabase)("magic link sign-in", () => {
 
     it("ends an admin session after 12 hours", async () => {
       const context = await auth.$context
-      const session = await context.internalAdapter.createSession(adminId)
+      const session = await context.internalAdapter.createSession(
+        adminId,
+        false
+      )
       const hours =
         (session.expiresAt.getTime() - Date.now()) / (60 * 60 * 1000)
       expect(hours).toBeGreaterThan(11.9)
