@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { redirect, unstable_rethrow } from "next/navigation"
 
-import { auth, requireUser } from "@/features/auth"
+import { auth, isFreshSession, requireUser } from "@/features/auth"
 import { AppError } from "@/shared/lib/errors"
 import { rasterImageRules, sniffRasterImage } from "@/shared/lib/raster-image"
 import { err, ok, toResultError, type Result } from "@/shared/lib/result"
@@ -133,16 +133,24 @@ export async function chooseMascot(
 
 /**
  * Deletes the account and everything it owns, signs out and goes home.
- * The user confirms by typing their email.
+ * The user confirms by typing their email, and must have signed in within
+ * the last 15 minutes: the email is on screen, so typing it proves nothing
+ * to someone at an unlocked computer or with a stolen session.
  */
 export async function deleteAccount(input: unknown): Promise<Result<never>> {
   try {
     const parsed = deleteAccountSchema.safeParse(input)
-    const { user } = await requireUser()
+    const { user, session } = await requireUser()
     if (!parsed.success || parsed.data.email !== user.email.toLowerCase()) {
       throw new AppError(
         "VALIDATION",
         "Type your email exactly as shown to confirm."
+      )
+    }
+    if (!isFreshSession(session)) {
+      throw new AppError(
+        "FORBIDDEN",
+        "For your safety, sign in again to delete your account: sign out, sign back in, then delete it within 15 minutes."
       )
     }
 

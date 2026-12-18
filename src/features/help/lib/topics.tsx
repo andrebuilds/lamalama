@@ -449,12 +449,13 @@ export const helpTopics: HelpTopic[] = [
         answer: (
           <p>
             In <strong>Settings → Profile</strong>, press{" "}
-            <strong>Delete account</strong> and type your email to confirm. It
-            can&apos;t be undone: your personal workspace and every workspace
-            you own are deleted, with their brand kits, footage and videos, for
-            everyone in them. See the{" "}
-            <Link href="/privacy">Privacy Policy</Link> for what we keep and for
-            how long.
+            <strong>Delete account</strong> and type your email to confirm. For
+            your safety you must have signed in within the last 15 minutes: if
+            it&apos;s been longer, sign out and back in first. It can&apos;t be
+            undone: your personal workspace and every workspace you own are
+            deleted, with their brand kits, footage and videos, for everyone in
+            them. See the <Link href="/privacy">Privacy Policy</Link> for what
+            we keep and for how long.
           </p>
         ),
       },
