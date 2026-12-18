@@ -17,10 +17,10 @@ then export an MP4 or share a link. Free, self-hostable, and your AI key stays y
 [![CI](https://github.com/andrebuilds/lamalama/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/andrebuilds/lamalama/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/andrebuilds/lamalama/badge)](https://scorecard.dev/viewer/?uri=github.com/andrebuilds/lamalama)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/andrebuilds/lamalama?include_prereleases&sort=semver)](https://github.com/andrebuilds/lamalama/releases)
+[![Release](https://img.shields.io/github/v/release/andrebuilds/lamalama?include_prereleases&sort=semver&cacheSeconds=3600)](https://github.com/andrebuilds/lamalama/releases)
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Flamalama.video&label=lamalama.video)](https://lamalama.video)
 
-[![GitHub stars](https://img.shields.io/github/stars/andrebuilds/lamalama?style=flat&logo=github)](https://github.com/andrebuilds/lamalama/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/andrebuilds/lamalama?style=flat&logo=github&cacheSeconds=3600)](https://github.com/andrebuilds/lamalama/stargazers)
 [![Sponsor](https://img.shields.io/github/sponsors/andrebuilds?label=Sponsor&logo=githubsponsors&color=ea4aaa)](https://github.com/sponsors/andrebuilds)
 [![Last commit](https://img.shields.io/github/last-commit/andrebuilds/lamalama)](https://github.com/andrebuilds/lamalama/commits/main)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
