@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `semver` is pinned to the patched releases (6.3.2 and 7.8.6) through npm overrides. Dependabot could not update it, and its failed run on `main` made Railway skip the deploy.
 - Dependencies updated (the Dependabot pull requests #12 to #22 in one go). `@aws-sdk/lib-storage` is now a direct dependency, because the upload library needs it at build time.
 
 ### Fixed
