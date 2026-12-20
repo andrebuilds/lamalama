@@ -8,8 +8,11 @@ import { redirect, unstable_rethrow } from "next/navigation"
 
 import { auth, isFreshSession, requireUser } from "@/features/auth"
 import { AppError } from "@/shared/lib/errors"
+import { normalizeUpload } from "@/shared/lib/normalize-image"
 import { rasterImageRules, sniffRasterImage } from "@/shared/lib/raster-image"
 import { err, ok, toResultError, type Result } from "@/shared/lib/result"
+import { userLimits } from "@/shared/config/limits"
+import { consumeRateLimit } from "@/shared/rate-limit"
 import {
   deleteFile,
   deleteFolder,
@@ -66,13 +69,18 @@ export async function uploadProfilePhoto(
     if (!type) throw new AppError("VALIDATION", photoWrongType)
 
     const { user } = await requireUser()
+    await consumeRateLimit({
+      key: `profile-photo:${user.id}`,
+      limit: userLimits.imagesPerHour,
+      windowSeconds: 60 * 60,
+      message: `You’ve changed your photo ${userLimits.imagesPerHour} times in the last hour. Try again later.`,
+    })
+    // Re-encoded: drops metadata such as the GPS position of phone photos.
+    const photo = await normalizeUpload(bytes, { maxSide: 512 })
     // Each version gets its own key; the version in the URL busts caches.
     const version = randomUUID()
-    const key = userFileKey(
-      user.id,
-      `avatar-${version}.${rasterImageRules.extensions[type]}`
-    )
-    await putFile(key, bytes, type)
+    const key = userFileKey(user.id, `avatar-${version}.webp`)
+    await putFile(key, photo.bytes, photo.type)
     try {
       const { previousKey } = await setAvatar(user.id, {
         key,

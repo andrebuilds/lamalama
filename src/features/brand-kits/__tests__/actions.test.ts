@@ -44,9 +44,13 @@ vi.mock("@/shared/storage", async (importOriginal) => ({
 
 const hasDatabase = Boolean(process.env.DATABASE_URL)
 
-const png = new Uint8Array([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00,
-])
+// A real 1×1 PNG: logos are decoded and re-encoded before storage.
+const png = new Uint8Array(
+  Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWP4HyX/HwAGTAJ4sXWyVgAAAABJRU5ErkJggg==",
+    "base64"
+  )
+)
 
 const draftFields = () =>
   brandKitFieldsSchema.parse({
@@ -137,10 +141,15 @@ describe.runIf(hasDatabase)("brand kit actions", () => {
       expect(kit.name).toBe("Acme")
       expect(kit.logoKey).toMatch(
         new RegExp(
-          `^workspaces/${workspaceId}/brand-kits/${kit.id}/logo-.+\\.png$`
+          `^workspaces/${workspaceId}/brand-kits/${kit.id}/logo-.+\\.webp$`
         )
       )
-      expect(putFile).toHaveBeenCalledWith(kit.logoKey, png, "image/png")
+      // Re-encoded to WebP before it is stored.
+      expect(putFile).toHaveBeenCalledWith(
+        kit.logoKey,
+        expect.any(Uint8Array),
+        "image/webp"
+      )
       const { revalidatePath } = await import("next/cache")
       expect(revalidatePath).toHaveBeenCalledWith("/brand-kits", "layout")
     })
@@ -322,6 +331,23 @@ describe.runIf(hasDatabase)("brand kit actions", () => {
       expect(result).toMatchObject({
         ok: false,
         error: { code: "VALIDATION", message: expect.stringContaining("PNG") },
+      })
+      expect(putFile).not.toHaveBeenCalled()
+    })
+
+    it("rejects a file that starts like a PNG but isn't one", async () => {
+      const kitId = await createKit()
+      putFile.mockClear()
+      const fake = new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00,
+      ])
+
+      expect(await upload(kitId, new File([fake], "logo.png"))).toMatchObject({
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: expect.stringContaining("couldn’t read that image"),
+        },
       })
       expect(putFile).not.toHaveBeenCalled()
     })
