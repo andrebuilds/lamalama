@@ -42,6 +42,10 @@ export const releases: Release[] = [
         type: "improved",
         text: "GitHub sign-ups need an email address GitHub has verified.",
       },
+      {
+        type: "improved",
+        text: "Profile photos and logos are re-saved without their hidden details, such as the place a phone photo was taken.",
+      },
     ],
   },
   {

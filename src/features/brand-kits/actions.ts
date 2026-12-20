@@ -6,8 +6,9 @@ import { z } from "zod"
 
 import { requireWorkspaceAccess } from "@/features/workspaces"
 import { getWorkspaceAiKey } from "@/features/ai-keys"
-import { aiLimits } from "@/shared/config/limits"
+import { aiLimits, userLimits } from "@/shared/config/limits"
 import { AppError } from "@/shared/lib/errors"
+import { normalizeUpload } from "@/shared/lib/normalize-image"
 import { err, ok, toResultError, type Result } from "@/shared/lib/result"
 import { consumeRateLimit } from "@/shared/rate-limit"
 import { deleteFolder, workspaceFileKey } from "@/shared/storage"
@@ -74,7 +75,7 @@ export async function createBrandKitFromUrl(
     // A missing logo never fails the kit; the user can upload one.
     const logo = await fetchLogo(draft.logoUrls)
     if (logo) {
-      await storeLogo(workspace.id, id, logo).catch((error: unknown) =>
+      await storeLogo(workspace.id, id, logo.bytes).catch((error: unknown) =>
         console.warn("Couldn't store the site's logo", error)
       )
     }
@@ -160,8 +161,14 @@ export async function uploadBrandKitLogo(
     const type = sniffLogoType(bytes)
     if (!type) throw new AppError("VALIDATION", logoWrongType)
 
-    const { workspace } = await requireWorkspaceAccess("brandkits:manage")
-    await storeLogo(workspace.id, kitId.data, { bytes, type })
+    const { user, workspace } = await requireWorkspaceAccess("brandkits:manage")
+    await consumeRateLimit({
+      key: `brand-kit-logo:${user.id}`,
+      limit: userLimits.imagesPerHour,
+      windowSeconds: 60 * 60,
+      message: `You’ve uploaded ${userLimits.imagesPerHour} logos in the last hour. Try again later.`,
+    })
+    await storeLogo(workspace.id, kitId.data, bytes, normalizeUpload)
 
     refreshKits()
     return ok(null)

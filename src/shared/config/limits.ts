@@ -41,6 +41,8 @@ export const userLimits = {
   invitesPerDay: 40,
   /** API keys a user can check against Anthropic per hour. */
   apiKeyChecksPerHour: 10,
+  /** Profile photos, and brand kit logos, a user can upload per hour (each). */
+  imagesPerHour: 10,
 } as const
 
 /** The staff console (/admin). */
