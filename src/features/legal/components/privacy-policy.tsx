@@ -179,8 +179,18 @@ export function PrivacyPolicy() {
         <li>
           Account and workspace content: until you delete it or your account.
         </li>
-        <li>Sessions: until they expire (7 days) or you sign out.</li>
-        <li>Sign-in links: 5 minutes. Invitations: 7 days.</li>
+        <li>
+          Sessions: until they expire (7 days, 12 hours for staff) or you sign
+          out. Expired sessions are deleted within 6 hours.
+        </li>
+        <li>
+          Sign-in links: 5 minutes, then deleted within 6 hours. Invitations: 7
+          days.
+        </li>
+        <li>
+          Counters that limit repeated actions (Technical data above): 2 days
+          after their last use.
+        </li>
         <li>Server logs and database backups: up to 30 days.</li>
         <li>
           Data needed to answer a legal request or defend a claim: as long as
@@ -208,7 +218,14 @@ export function PrivacyPolicy() {
           Files are kept in private storage and reached only through short-lived
           signed links.
         </li>
-        <li>Only the controller has administrative access.</li>
+        <li>
+          Profile photos and logos are saved again without their hidden details,
+          such as the place where a photo was taken.
+        </li>
+        <li>
+          Only the controller has administrative access, signing in with
+          two-step verification.
+        </li>
       </ul>
       <p>
         If a breach puts your data at risk, we will notify the Italian

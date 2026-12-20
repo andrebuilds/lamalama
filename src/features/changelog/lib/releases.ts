@@ -46,6 +46,10 @@ export const releases: Release[] = [
         type: "improved",
         text: "Profile photos and logos are re-saved without their hidden details, such as the place a phone photo was taken.",
       },
+      {
+        type: "improved",
+        text: "Expired sessions, sign-in links and anti-abuse counters are now deleted automatically. The Privacy Policy says for how long each is kept.",
+      },
     ],
   },
   {

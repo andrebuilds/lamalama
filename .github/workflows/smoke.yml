@@ -72,7 +72,7 @@ jobs:
       - name: Security headers
         run: |
           headers=$(curl -sSI --max-time 30 "$SITE_URL/")
-          for header in strict-transport-security content-security-policy x-content-type-options; do
+          for header in strict-transport-security content-security-policy x-content-type-options cross-origin-opener-policy; do
             if ! grep -qi "^$header:" <<< "$headers"; then
               echo "::error::Missing header: $header"
               exit 1

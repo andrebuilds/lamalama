@@ -1,6 +1,7 @@
 import { exportJobs } from "@/features/exports/jobs"
 import { footageJobs, footageMaintenance } from "@/features/footage/jobs"
 import type { MaintenanceTask, RegisteredJob } from "@/shared/jobs/worker"
+import { retentionMaintenance } from "@/shared/retention"
 
 /**
  * Every job the worker runs. Features export theirs from
@@ -13,4 +14,7 @@ export const registrations: RegisteredJob<any>[] = [
   ...exportJobs,
 ]
 
-export const maintenance: MaintenanceTask[] = [...footageMaintenance]
+export const maintenance: MaintenanceTask[] = [
+  ...footageMaintenance,
+  ...retentionMaintenance,
+]
