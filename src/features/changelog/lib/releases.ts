@@ -27,6 +27,24 @@ export type Release = {
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
   {
+    version: "Security",
+    date: "2026-12-18",
+    title: "Safer accounts",
+    description:
+      "A round of security work on accounts, following our updated security checklist.",
+    icon: ShieldCheckIcon,
+    changes: [
+      {
+        type: "improved",
+        text: "Deleting your account now needs a sign-in from the last 15 minutes, so nobody at an unlocked computer can do it.",
+      },
+      {
+        type: "improved",
+        text: "GitHub sign-ups need an email address GitHub has verified.",
+      },
+    ],
+  },
+  {
     version: "Open source",
     date: "2026-12-13",
     title: "LamaLama is open source again",

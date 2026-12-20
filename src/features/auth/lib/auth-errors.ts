@@ -17,6 +17,8 @@ const messages: Record<string, string> = {
   // Admin console: new accounts are off, or this one was deactivated.
   SIGNUPS_CLOSED:
     "New sign-ups are closed right now. If you were invited, use the email address the invitation was sent to.",
+  EMAIL_NOT_VERIFIED:
+    "That account’s email address isn’t verified. Verify it with the provider, or sign in with a magic link instead.",
   BANNED_USER:
     "This account has been deactivated. Contact support if you think this is a mistake.",
 }
