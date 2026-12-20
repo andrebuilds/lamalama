@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Staff (admin) accounts can't sign in with an email link any more, only with Google or GitHub, which have two-step verification; a magic-link request for them sends a note instead. Staff sessions last 12 hours instead of 7 days.
 - No account is created from a sign-in whose email the provider didn't verify (GitHub allows unverified addresses).
 - Profile photos and brand kit logos (uploaded or fetched from the kit's website) are re-encoded to WebP with sharp before storage: metadata such as the GPS position of phone photos is dropped, hidden bytes go away, images over 4096 × 4096 pixels are refused and stored ones are at most 512 px (photos) or 1024 px (logos). Each upload is limited to 10 an hour per user.
+- The worker purges expired data every 6 hours: anti-abuse counters (ours and Better Auth's, which hold IP addresses) 2 days after their last use, expired sessions and expired sign-in links. The Privacy Policy states these periods.
+- `Cross-Origin-Opener-Policy: same-origin` on every page; the post-deploy smoke test checks it.
+- Privacy Policy (updated 20 December 2026): retention of sessions, sign-in links and counters; staff sign-in with two-step verification; photo and logo re-encoding.
 
 ### Changed
 

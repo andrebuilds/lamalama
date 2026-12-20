@@ -16,6 +16,9 @@ const securityHeaders = [
   },
   // Browsers must not guess content types.
   { key: "X-Content-Type-Options", value: "nosniff" },
+  // Pages opened from ours (or ours opened from them) can't reach this
+  // window. Sign-in uses redirects, not pop-ups, so nothing needs it.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   // Send only the origin to other sites, never full URLs.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Only our own pages may capture the screen (footage recording, M2).
