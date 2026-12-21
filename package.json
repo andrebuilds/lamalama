@@ -101,14 +101,14 @@
     "concurrently": "^10.1.0",
     "dotenv": "^18.0.10",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.5.3",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^5",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "mysql2": "^3.23.1",
