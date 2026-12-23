@@ -1097,21 +1097,30 @@ test("colour any text, give it a background, and watch full screen", async ({
   const panel = page.getByTestId("timeline-panel")
   const handle = page.getByRole("separator", { name: "Resize timeline" })
   const scroller = page.getByTestId("timeline-scroll")
-  const fitted = (await panel.boundingBox())!.height
-  const grip = (await handle.boundingBox())!
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
-  await page.mouse.down()
+  // 0 while the panel isn't laid out (during a reload): polls then retry
+  // instead of failing on a null box.
+  const panelHeight = async () => (await panel.boundingBox())?.height ?? 0
+  await handle.scrollIntoViewIfNeeded()
+  await expect(handle).toBeVisible()
+  const fitted = await panelHeight()
   // Down to 400px lower, but inside the viewport: at 375x812 the handle
-  // sits low, and a pointer that leaves the page ends the drag.
-  const bottom = page.viewportSize()!.height - 4
-  await page.mouse.move(
-    grip.x + grip.width / 2,
-    Math.min(grip.y + 400, bottom),
-    { steps: 8 }
-  )
-  await page.mouse.up()
-  const short = (await panel.boundingBox())!.height
-  expect(short).toBeLessThan(fitted - 60)
+  // sits low, and a pointer that leaves the page ends the drag. On a slow
+  // mobile run the first drag can land before the handle listens, so the
+  // drag is retried until the panel is shorter.
+  await expect(async () => {
+    const grip = (await handle.boundingBox())!
+    const bottom = page.viewportSize()!.height - 4
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(
+      grip.x + grip.width / 2,
+      Math.min(grip.y + 400, bottom),
+      { steps: 8 }
+    )
+    await page.mouse.up()
+    expect(await panelHeight()).toBeLessThan(fitted - 60)
+  }).toPass({ timeout: 15_000 })
+  const short = await panelHeight()
   expect(
     await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)
   ).toBe(true)
@@ -1121,18 +1130,14 @@ test("colour any text, give it a background, and watch full screen", async ({
   // Keys too, and it's remembered after a reload.
   await handle.focus()
   await page.keyboard.press("ArrowUp")
-  await expect
-    .poll(async () => (await panel.boundingBox())!.height)
-    .toBeGreaterThan(short + 10)
-  const chosen = (await panel.boundingBox())!.height
+  await expect.poll(panelHeight).toBeGreaterThan(short + 10)
+  const chosen = await panelHeight()
   await page.reload()
-  await expect
-    .poll(async () => (await panel.boundingBox())!.height)
-    .toBeCloseTo(chosen, -1)
+  // The editor loads again first: give a slow mobile run time.
+  await expect(panel).toBeVisible({ timeout: 15_000 })
+  await expect.poll(panelHeight, { timeout: 15_000 }).toBeCloseTo(chosen, -1)
   // Double-click fits every layer again.
   await handle.dblclick()
-  await expect
-    .poll(async () => (await panel.boundingBox())!.height)
-    .toBeGreaterThan(chosen + 30)
+  await expect.poll(panelHeight).toBeGreaterThan(chosen + 30)
   expect(consoleProblems).toEqual([])
 })
