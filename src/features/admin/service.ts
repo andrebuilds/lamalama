@@ -127,10 +127,14 @@ export async function reactivateUser(
   })
 }
 
-const settingSentences: Record<AppSettingKey, (on: boolean) => string> = {
-  signupsOpen: (on) => (on ? "opened new sign-ups" : "closed new sign-ups"),
-  maintenance: (on) =>
-    on ? "turned maintenance mode on" : "turned maintenance mode off",
+/** What the audit log says an admin did (a switch, not a lookup by key). */
+function settingSentence(key: AppSettingKey, on: boolean) {
+  switch (key) {
+    case "signupsOpen":
+      return on ? "opened new sign-ups" : "closed new sign-ups"
+    case "maintenance":
+      return on ? "turned maintenance mode on" : "turned maintenance mode off"
+  }
 }
 
 /** One switch from the Security tab, with its own log entry. */
@@ -143,7 +147,7 @@ export async function setAppSetting(
   await writeAudit({
     action: `setting.${key}`,
     actor,
-    message: `${actor.name} ${settingSentences[key](value)}.`,
+    message: `${actor.name} ${settingSentence(key, value)}.`,
   })
 }
 

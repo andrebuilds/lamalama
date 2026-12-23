@@ -8,6 +8,7 @@ import { requireWorkspaceAccess } from "@/features/workspaces"
 import { getWorkspaceAiKey } from "@/features/ai-keys"
 import { aiLimits, userLimits } from "@/shared/config/limits"
 import { AppError } from "@/shared/lib/errors"
+import { logValue } from "@/shared/lib/log-value"
 import { normalizeUpload } from "@/shared/lib/normalize-image"
 import { err, ok, toResultError, type Result } from "@/shared/lib/result"
 import { consumeRateLimit } from "@/shared/rate-limit"
@@ -211,7 +212,7 @@ export async function deleteBrandKit(kitId: unknown): Promise<Result<null>> {
     // Everything the kit stored (logo, footage) lives under its folder.
     const folder = `${workspaceFileKey(workspace.id, "brand-kits", parsed.data)}/`
     await deleteFolder(folder).catch((error: unknown) =>
-      console.warn("Couldn't delete brand kit files", folder, error)
+      console.warn("Couldn't delete brand kit files", logValue(folder), error)
     )
 
     refreshKits()

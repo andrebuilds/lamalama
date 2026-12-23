@@ -40,3 +40,12 @@ updates:
       # which the web app on Railway uses too: upgraded by hand, together.
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]
+  - package-ecosystem: pip
+    # Python tools the workflows install, pinned by hash.
+    directory: /.github/requirements
+    schedule:
+      { interval: weekly, day: monday, time: "06:00", timezone: Europe/Rome }
+    commit-message: { prefix: "ci" }
+    groups:
+      ci-tools:
+        patterns: ["*"]

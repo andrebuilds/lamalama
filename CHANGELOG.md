@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
+- Fixes for the open code-scanning alerts: values from requests are cleaned before they reach a log line (`logValue`: no line breaks, at most 200 characters), and the admin switches name their database field explicitly instead of looking it up by key. CodeQL flagged both; the inputs were already validated, so neither was exploitable.
+- The Python tools of the workflows (actionlint, PyYAML) are installed by hash from `.github/requirements`, which Dependabot keeps up to date.
 - Deleting the account needs a sign-in from the last 15 minutes (typing the email on screen proved nothing to someone at an unlocked computer). Better Auth's own sensitive endpoints use the same 15 minutes.
 - Staff (admin) accounts can't sign in with an email link any more, only with Google or GitHub, which have two-step verification; a magic-link request for them sends a note instead. Staff sessions last 12 hours instead of 7 days.
 - No account is created from a sign-in whose email the provider didn't verify (GitHub allows unverified addresses).

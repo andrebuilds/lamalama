@@ -43,9 +43,12 @@ export const getAppSettings = cache(async (): Promise<AppSettings> => {
 
 /** Saves one switch, leaving the other as it is. */
 export async function updateAppSetting(key: AppSettingKey, value: boolean) {
+  // Spelled out per key: never a field name taken from the input.
+  const change =
+    key === "signupsOpen" ? { signupsOpen: value } : { maintenance: value }
   await db.appSetting.upsert({
     where: { id: SETTINGS_ID },
-    create: { id: SETTINGS_ID, [key]: value },
-    update: { [key]: value },
+    create: { id: SETTINGS_ID, ...change },
+    update: change,
   })
 }
