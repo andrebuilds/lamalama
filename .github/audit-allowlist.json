@@ -1,0 +1,17 @@
+{
+  "$comment": "High or critical advisories in production dependencies that npm audit may report without failing the Security check. Each needs a reason and an expiry date: on that date the check fails again and the entry must be reviewed. Keep this list short.",
+  "advisories": [
+    {
+      "id": "GHSA-42h4-gpjh-8xhf",
+      "package": "domutils",
+      "reason": "No fixed 3.x release. domutils 3 reaches production only through @react-email/render -> html-to-text -> htmlparser2, which turns our own email templates into plain text. The input is our markup, never a document a user controls, so the deep or wide trees this needs can't be sent to it.",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-67qx-9g9r-35qr",
+      "package": "domutils",
+      "reason": "Same path as GHSA-42h4-gpjh-8xhf. getFeed() (RSS and Atom feeds) is never called.",
+      "expires": "2027-03-31"
+    }
+  ]
+}
