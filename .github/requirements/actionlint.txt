@@ -1,0 +1,4 @@
+# Installed with --require-hashes (supply-chain pinning, OpenSSF Scorecard).
+# To update: pick the new version on pypi.org and copy its sha256.
+actionlint-py==1.7.12.25 \
+    --hash=sha256:83f83be4cd317c79b15cbb7022787513a6994f00bfb2dd8da02fa4e62b4f640d

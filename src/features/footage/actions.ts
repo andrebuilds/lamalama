@@ -10,6 +10,7 @@ import { requireWorkspaceAccess } from "@/features/workspaces"
 import { aiLimits, userLimits } from "@/shared/config/limits"
 import { enqueue } from "@/shared/jobs"
 import { AppError } from "@/shared/lib/errors"
+import { logValue } from "@/shared/lib/log-value"
 import { err, ok, toResultError, type Result } from "@/shared/lib/result"
 import { consumeRateLimit } from "@/shared/rate-limit"
 import {
@@ -390,7 +391,11 @@ async function queueAnalysis(
     { footageId },
     { singletonKey: footageId }
   ).catch((error: unknown) =>
-    console.warn(`[footage] couldn't queue analysis for ${footageId}`, error)
+    console.warn(
+      "[footage] couldn't queue analysis for %s",
+      logValue(footageId),
+      error
+    )
   )
   return true
 }

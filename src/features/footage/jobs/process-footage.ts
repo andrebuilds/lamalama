@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import { enqueue } from "@/shared/jobs"
+import { logValue } from "@/shared/lib/log-value"
 import {
   MediaToolError,
   probeVideo,
@@ -133,7 +134,11 @@ export async function processFootage(
       { footageId },
       { singletonKey: footageId }
     ).catch((error: unknown) =>
-      console.warn(`[footage] couldn't queue analysis for ${footageId}`, error)
+      console.warn(
+        "[footage] couldn't queue analysis for %s",
+        logValue(footageId),
+        error
+      )
     )
   } catch (error) {
     if (error instanceof UnusableFootage) {
