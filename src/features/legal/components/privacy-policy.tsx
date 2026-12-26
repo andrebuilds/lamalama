@@ -291,9 +291,10 @@ export function PrivacyPolicy() {
 
       <h2>12. Emails</h2>
       <p>
-        We only send emails you ask for or need: sign-in links, invitations, and
-        important notices about your account or these terms. No newsletters or
-        marketing.
+        We only send emails you ask for or need: sign-in links, invitations, a
+        note when a video you exported is ready or failed (you can turn it off
+        in Settings), a confirmation when you delete your account, and important
+        notices about your account or these terms. No newsletters or marketing.
       </p>
 
       <h2>13. Changes</h2>

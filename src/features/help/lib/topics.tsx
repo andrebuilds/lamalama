@@ -300,13 +300,13 @@ export const helpTopics: HelpTopic[] = [
         question: "Which formats can I export?",
         answer: (
           <p>
-            MP4 in four shapes: <strong>16:9</strong> for websites and YouTube,{" "}
-            <strong>9:16</strong> for Reels, Shorts and TikTok,{" "}
-            <strong>1:1</strong> and <strong>4:5</strong> for social feeds.
-            Press <strong>Export</strong>, pick the shape and keep working: the
-            video renders on our servers and is ready to download when it&apos;s
-            done. Each person can start up to {userLimits.exportsPerDay} exports
-            a day.
+            MP4 in three shapes: <strong>16:9</strong> for websites and YouTube,{" "}
+            <strong>9:16</strong> for Reels, Shorts and TikTok, and{" "}
+            <strong>1:1</strong> for social feeds. Press <strong>Export</strong>
+            , pick the shape and keep working: the video renders on our servers
+            and we email you when it&apos;s ready to download (turn that off in{" "}
+            <strong>Settings → Profile</strong>). Each person can start up to{" "}
+            {userLimits.exportsPerDay} exports a day.
           </p>
         ),
       },

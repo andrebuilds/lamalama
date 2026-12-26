@@ -66,7 +66,8 @@ export async function startExport(
         workspace.id,
         target,
         shape,
-        render.name
+        render.name,
+        user.id
       )
       await enqueue(renderExportJob, { exportId: id }).catch(
         async (error: unknown) => {

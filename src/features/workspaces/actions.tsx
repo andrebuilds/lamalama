@@ -6,7 +6,6 @@ import { redirect, unstable_rethrow } from "next/navigation"
 import { z } from "zod"
 
 import { requireUser } from "@/features/auth"
-import { env } from "@/shared/config/env"
 import { userLimits } from "@/shared/config/limits"
 import { site } from "@/shared/config/site"
 import type { MemberRole } from "@/shared/db"
@@ -19,6 +18,7 @@ import { deleteFolder } from "@/shared/storage"
 import { InvitationAcceptedEmail } from "./emails/invitation-accepted-email"
 import { InvitationEmail } from "./emails/invitation-email"
 import { JoinedWorkspaceEmail } from "./emails/joined-workspace-email"
+import { activeWorkspaceCookie } from "./lib/active-cookie"
 import { ACTIVE_WORKSPACE_COOKIE, requireWorkspaceAccess } from "./queries"
 import {
   changeMemberAccessSchema,
@@ -29,15 +29,6 @@ import {
   renameWorkspaceSchema,
 } from "./schema"
 import * as service from "./service"
-
-const cookieOptions = {
-  path: "/",
-  maxAge: 60 * 60 * 24 * 365,
-  sameSite: "lax",
-  httpOnly: true,
-  // HTTPS only wherever the app runs on HTTPS, like the session cookie.
-  secure: env.BETTER_AUTH_URL.startsWith("https://"),
-} as const
 
 /**
  * The server action pattern:
@@ -97,7 +88,11 @@ export async function createWorkspace(
       message: `You’ve created ${userLimits.workspacesPerDay} workspaces today. Try again tomorrow.`,
     })
     const created = await service.createWorkspace(user.id, parsed.data.name)
-    ;(await cookies()).set(ACTIVE_WORKSPACE_COOKIE, created.id, cookieOptions)
+    ;(await cookies()).set(
+      ACTIVE_WORKSPACE_COOKIE,
+      created.id,
+      activeWorkspaceCookie
+    )
 
     revalidatePath("/", "layout")
     return ok(created)
@@ -116,7 +111,8 @@ export async function switchWorkspace(workspaceId: unknown): Promise<void> {
   const context = await service.getWorkspaceForUser(user.id, parsed.data)
   // Not a member (anymore): fall back to the personal workspace.
   const jar = await cookies()
-  if (context) jar.set(ACTIVE_WORKSPACE_COOKIE, parsed.data, cookieOptions)
+  if (context)
+    jar.set(ACTIVE_WORKSPACE_COOKIE, parsed.data, activeWorkspaceCookie)
   else jar.delete(ACTIVE_WORKSPACE_COOKIE)
 
   revalidatePath("/", "layout")
@@ -303,7 +299,11 @@ export async function acceptInvitation(
       parsed.data,
       user
     )
-    ;(await cookies()).set(ACTIVE_WORKSPACE_COOKIE, workspace.id, cookieOptions)
+    ;(await cookies()).set(
+      ACTIVE_WORKSPACE_COOKIE,
+      workspace.id,
+      activeWorkspaceCookie
+    )
     await sendAcceptedEmails({ member: user, inviter, workspace, role })
     revalidatePath("/", "layout")
   } catch (error) {

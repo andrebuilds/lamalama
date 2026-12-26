@@ -37,6 +37,8 @@ export const userLimits = {
   clipUploadsPerDay: 100,
   /** Exports a user can start per day. */
   exportsPerDay: 50,
+  /** "Export ready / failed" emails a user gets per day. */
+  exportEmailsPerDay: 10,
   /** Invitation emails a user can send per day. */
   invitesPerDay: 40,
   /** API keys a user can check against Anthropic per hour. */
@@ -44,6 +46,13 @@ export const userLimits = {
   /** Profile photos, and brand kit logos, a user can upload per hour (each). */
   imagesPerHour: 10,
 } as const
+
+/**
+ * Export emails for everybody together, per day. Resend's free plan sends
+ * 100 emails a day, sign-in links included: past this, exports finish
+ * silently so that people can always sign in.
+ */
+export const exportEmailsPerDay = 40
 
 /** The staff console (/admin). */
 export const adminLimits = {
