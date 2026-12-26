@@ -154,6 +154,8 @@ export async function refreshDeliveries(
     const { checkedAt, sentAt } = newsletter
     if (checkedAt && checkedAt > ago(newsletterSending.refreshMs)) return
     if (sentAt && checkedAt && sentAt < ago(newsletterSending.watchMs)) return
+    const tooSoon = ago(newsletterSending.quietMs)
+    if (newsletter.sends.some((send) => send.acceptedAt! > tooSoon)) return
   }
 
   const idByEmail = new Map(

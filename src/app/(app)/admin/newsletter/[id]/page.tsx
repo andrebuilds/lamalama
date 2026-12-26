@@ -127,7 +127,8 @@ export default async function AdminNewsletterDetailPage({
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                Straight from Resend. It can take 15 minutes to catch up.
+                Straight from Resend, starting 5 minutes after it’s sent. It can
+                take 20 minutes to catch up.
               </p>
               <RecipientsTable recipients={recipients} />
             </>
