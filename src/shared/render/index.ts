@@ -8,6 +8,8 @@ import { createInterface } from "node:readline"
 
 import type { RenderProps } from "@/remotion/Root"
 
+import { withoutSignedLinks } from "./signed-links"
+
 // Remotion (§4): the compositions in src/remotion rendered to MP4 in
 // headless Chrome, with the ffmpeg Remotion ships. Each render runs in its
 // own process (./render-process.ts): the renderer can't load under the
@@ -66,7 +68,10 @@ export async function renderVideo(input: {
       child.on("error", fail)
       child.on("close", (code) => {
         if (code === 0 && result) done(result)
-        else fail(new RenderError(`Render failed (exit ${code}): ${stderr}`))
+        else {
+          const reason = withoutSignedLinks(stderr)
+          fail(new RenderError(`Render failed (exit ${code}): ${reason}`))
+        }
       })
     })
   } finally {
