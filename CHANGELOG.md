@@ -17,8 +17,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A line separates Admin from the other sidebar items.
 - Settings tabs show only their labels on phones, so the four of them fit.
 
+### Fixed
+
+- Exports of real videos ran the worker out of memory and failed. A render now uses at most 3 browser tabs and a 1 GB cache of decoded frames, instead of Remotion's defaults (up to 8 tabs and half of the memory it sees).
+
 ### Security
 
+- A failed export no longer writes the clips' signed storage links to the logs.
 - Fixes for the open code-scanning alerts: values from requests are cleaned before they reach a log line (`logValue`: no line breaks, at most 200 characters), and the admin switches name their database field explicitly instead of looking it up by key. CodeQL flagged both; the inputs were already validated, so neither was exploitable.
 - The Python tools of the workflows (actionlint, PyYAML) are installed by hash from `.github/requirements`, which Dependabot keeps up to date.
 - Deleting the account needs a sign-in from the last 15 minutes (typing the email on screen proved nothing to someone at an unlocked computer). Better Auth's own sensitive endpoints use the same 15 minutes.

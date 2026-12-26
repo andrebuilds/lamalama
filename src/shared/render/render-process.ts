@@ -6,6 +6,7 @@
 // job.json: { props, outputPath }. Prints one JSON line per update:
 // {"progress":0.42} … then {"durationMs":12345}.
 import { readFile } from "node:fs/promises"
+import { availableParallelism } from "node:os"
 import { resolve } from "node:path"
 
 import { bundle } from "@remotion/bundler"
@@ -14,6 +15,15 @@ import {
   renderMedia,
   selectComposition,
 } from "@remotion/renderer"
+
+/**
+ * Limits that keep a render within about half of an 8 GB machine. Remotion's
+ * own defaults are up to 8 browser tabs and a cache of decoded frames as big
+ * as half the memory it sees, which in a container can be the whole host's:
+ * the system then kills the render (SIGKILL).
+ */
+const maxTabs = 3
+const frameCacheBytes = 1024 ** 3
 
 const send = (message: object) =>
   process.stdout.write(`${JSON.stringify(message)}\n`)
@@ -59,6 +69,8 @@ async function main() {
     pixelFormat: "yuv420p",
     jpegQuality: 92,
     muted: true,
+    concurrency: Math.min(maxTabs, availableParallelism()),
+    offthreadVideoCacheSizeInBytes: frameCacheBytes,
     outputLocation: job.outputPath,
     timeoutInMilliseconds,
     onProgress: ({ progress }) => {
