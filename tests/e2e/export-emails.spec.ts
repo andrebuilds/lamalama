@@ -22,7 +22,7 @@ test("export emails can be turned off in Settings", async ({
   page,
   signedInUser,
 }) => {
-  await page.goto("/settings/profile")
+  await page.goto("/settings/emails")
   const emails = page.getByRole("switch", { name: "Your exports" })
   await expect(emails).toBeChecked()
   await emails.click()

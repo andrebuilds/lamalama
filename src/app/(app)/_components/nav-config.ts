@@ -18,7 +18,7 @@ export const navItems = [
   { title: "Brand kits", href: "/brand-kits", icon: PaletteIcon },
 ] as const
 
-/** Staff console; shown after the items above, to admins only. */
+/** Staff console; shown below a line after the items above, to admins only. */
 export const adminNavItem = {
   title: "Admin",
   href: "/admin",
@@ -30,6 +30,7 @@ const pageTitles: { prefix: string; title: string }[] = [
   { prefix: "/settings/profile", title: "Profile settings" },
   { prefix: "/settings/workspace", title: "Workspace settings" },
   { prefix: "/settings/api-key", title: "API key settings" },
+  { prefix: "/settings/emails", title: "Email settings" },
   { prefix: "/settings", title: "Settings" },
   { prefix: "/dashboard", title: "Dashboard" },
   { prefix: "/videos", title: "Videos" },

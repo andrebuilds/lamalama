@@ -305,7 +305,7 @@ export const helpTopics: HelpTopic[] = [
             <strong>1:1</strong> for social feeds. Press <strong>Export</strong>
             , pick the shape and keep working: the video renders on our servers
             and we email you when it&apos;s ready to download (turn that off in{" "}
-            <strong>Settings → Profile</strong>). Each person can start up to{" "}
+            <strong>Settings → Emails</strong>). Each person can start up to{" "}
             {userLimits.exportsPerDay} exports a day.
           </p>
         ),

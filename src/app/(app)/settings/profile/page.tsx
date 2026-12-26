@@ -2,8 +2,6 @@ import type { Metadata } from "next"
 
 import {
   DeleteAccountButton,
-  ExportEmailsSwitch,
-  getExportEmails,
   MascotPicker,
   ProfilePhotoField,
 } from "@/features/account"
@@ -24,7 +22,6 @@ export const metadata: Metadata = { title: "Profile" }
 
 export default async function ProfileSettingsPage() {
   const { user } = await getCurrentWorkspace()
-  const exportEmails = await getExportEmails(user.id)
 
   return (
     <div className="flex flex-col gap-8">
@@ -58,18 +55,6 @@ export default async function ProfileSettingsPage() {
         </CardHeader>
         <CardContent>
           <MascotPicker current={user.mascot ?? null} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Emails</CardTitle>
-          <CardDescription>
-            What we write to you about. Sign-in links, invitations and important
-            notices always arrive.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ExportEmailsSwitch initialValue={exportEmails} />
         </CardContent>
       </Card>
       <Card>

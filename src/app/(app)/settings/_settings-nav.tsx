@@ -1,6 +1,6 @@
 "use client"
 
-import { BuildingIcon, KeyIcon, UserIcon } from "lucide-react"
+import { BuildingIcon, KeyIcon, MailIcon, UserIcon } from "lucide-react"
 import Link, { useLinkStatus } from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -11,6 +11,7 @@ const tabs = [
   { href: "/settings/profile", label: "Profile", icon: UserIcon },
   { href: "/settings/workspace", label: "Workspace", icon: BuildingIcon },
   { href: "/settings/api-key", label: "API key", icon: KeyIcon },
+  { href: "/settings/emails", label: "Emails", icon: MailIcon },
 ]
 
 /**
@@ -40,8 +41,17 @@ export function SettingsNav() {
 }
 
 // Icon becomes a spinner while the tab's page loads;
-// same size, so the tab doesn't change width.
-function TabIcon({ icon: Icon }: { icon: React.ComponentType }) {
+// same size, so the tab doesn't change width. Phones show the labels only:
+// with icons, four tabs are wider than a 375px screen.
+function TabIcon({
+  icon: Icon,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+}) {
   const { pending } = useLinkStatus()
-  return pending ? <Spinner /> : <Icon />
+  return pending ? (
+    <Spinner className="max-sm:hidden" />
+  ) : (
+    <Icon className="max-sm:hidden" />
+  )
 }

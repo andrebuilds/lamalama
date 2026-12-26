@@ -59,8 +59,8 @@ export function ExportEmailFooter() {
       <Text style={styles.muted}>
         You’re getting this because you started this export. Turn these emails
         off in{" "}
-        <a href={`${site.url}/settings/profile`} style={{ color: "#5B6170" }}>
-          Settings → Profile
+        <a href={`${site.url}/settings/emails`} style={{ color: "#5B6170" }}>
+          Settings → Emails
         </a>
         .
       </Text>

@@ -41,7 +41,7 @@ export const releases: Release[] = [
       },
       {
         type: "new",
-        text: "If an export fails, the email says why. You can turn both off in Settings → Profile.",
+        text: "If an export fails, the email says why. You can turn both off in Settings → Emails.",
       },
       {
         type: "new",

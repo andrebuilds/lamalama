@@ -42,12 +42,16 @@ export function ExportEmailsSwitch({
     <Field orientation="horizontal" data-disabled={isSaving ? true : undefined}>
       <Switch
         id="export-emails"
+        // Named in the server's HTML too, not only once the page hydrates.
+        aria-labelledby="export-emails-label"
         checked={checked}
         disabled={isSaving}
         onCheckedChange={save}
       />
       <FieldContent>
-        <FieldLabel htmlFor="export-emails">Your exports</FieldLabel>
+        <FieldLabel id="export-emails-label" htmlFor="export-emails">
+          Your exports
+        </FieldLabel>
         <FieldDescription>
           When a video you exported is ready to download, or if it couldn’t be
           exported.

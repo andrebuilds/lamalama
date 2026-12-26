@@ -143,7 +143,7 @@ export async function chooseMascot(
   }
 }
 
-/** Settings → Profile: emails when their exports finish, on or off. */
+/** Settings → Emails: emails when their exports finish, on or off. */
 export async function updateExportEmails(
   value: unknown
 ): Promise<Result<{ exportEmails: boolean }>> {
@@ -153,7 +153,7 @@ export async function updateExportEmails(
 
     const { user } = await requireUser()
     await setExportEmails(user.id, parsed.data)
-    revalidatePath("/settings/profile")
+    revalidatePath("/settings/emails")
     return ok({ exportEmails: parsed.data })
   } catch (error) {
     unstable_rethrow(error)
