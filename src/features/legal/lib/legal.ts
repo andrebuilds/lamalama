@@ -77,7 +77,7 @@ export const providers = [
   },
   {
     name: "Resend",
-    role: "Sends the emails: sign-in links and workspace invitations.",
+    role: "Sends the emails: sign-in links, invitations, notices about your exports and account, and the newsletter.",
     location: "Sending from the EU (Ireland). Company in the USA.",
     url: "https://resend.com/legal/privacy-policy",
   },

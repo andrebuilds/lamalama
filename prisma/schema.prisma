@@ -177,6 +177,27 @@ model Workspace {
   @@map("workspaces")
 }
 
+// Who asked for the newsletter, and the proof that they did. Keyed by email,
+// not by user: the changelog page takes people without an account. Someone
+// is on the list when `confirmedAt` is set and `unsubscribedAt` isn't.
+// Requests never confirmed and people who left are deleted after a while
+// (src/shared/retention).
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique // stored lowercase
+  source         String // where they asked: "settings", "welcome", "changelog"
+  // In the confirmation and unsubscribe links; never changes, so the links
+  // in old newsletters keep working.
+  token          String    @unique
+  requestedAt    DateTime  @default(now())
+  confirmedAt    DateTime?
+  unsubscribedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("newsletter_subscribers")
+}
+
 // A pending email invitation to join a workspace with a given role.
 // Accepting creates the Membership and deletes the row; re-inviting the
 // same address refreshes the token, role and expiry (upsert).

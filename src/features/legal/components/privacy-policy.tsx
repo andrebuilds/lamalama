@@ -69,6 +69,13 @@ export function PrivacyPolicy() {
         people&apos;s personal data. Please record only what you are allowed to
         share (see the <Link href="/terms">Terms</Link>).
       </p>
+      <h3>The newsletter</h3>
+      <ul>
+        <li>
+          If you ask for it: your email address, where and when you asked, when
+          you confirmed and when you left. You don&apos;t need an account.
+        </li>
+      </ul>
       <h3>Technical data</h3>
       <ul>
         <li>
@@ -107,6 +114,10 @@ export function PrivacyPolicy() {
           [
             "Answering reports of illegal content and requests from authorities, keeping records the law requires.",
             "Legal obligations (Art. 6(1)(c)).",
+          ],
+          [
+            "Sending the newsletter, if you asked for it.",
+            "Your consent (Art. 6(1)(a)), which you can withdraw at any time without affecting what we sent before.",
           ],
           [
             "Defending or exercising legal claims.",
@@ -190,6 +201,10 @@ export function PrivacyPolicy() {
         <li>
           Counters that limit repeated actions (Technical data above): 2 days
           after their last use.
+        </li>
+        <li>
+          Newsletter: until you leave it or delete your account; your address is
+          then deleted within 30 days. Requests you don&apos;t confirm: 7 days.
         </li>
         <li>Server logs and database backups: up to 30 days.</li>
         <li>
@@ -294,7 +309,15 @@ export function PrivacyPolicy() {
         We only send emails you ask for or need: sign-in links, invitations, a
         note when a video you exported is ready or failed (you can turn it off
         in Settings), a confirmation when you delete your account, and important
-        notices about your account or these terms. No newsletters or marketing.
+        notices about your account or these terms.
+      </p>
+      <p>
+        We send the newsletter, about what&apos;s new in LamaLama, only if you
+        ask for it: in Settings, when you create your account, or on the
+        changelog page, where we first email you a link to confirm that the
+        address is yours. We don&apos;t track whether you open it or what you
+        click. You can stop it anytime with the link in every newsletter or in
+        Settings.
       </p>
 
       <h2>13. Changes</h2>

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Emails when an export finishes or fails, to whoever started it (`exports.requestedById`), sent by the worker. On by default, off in the new Settings → Emails page (`users.exportEmails`). At most 10 a day per person and 40 a day for everybody, so sign-in links keep their share of Resend's daily quota. Their link, `/exports/<id>`, opens the clip or video with the export dialog showing and switches to its workspace.
 - An email confirming an account's deletion.
+- Newsletter signup (table `newsletter_subscribers`; nothing is sent yet): a switch in Settings → Emails, an unticked checkbox on the welcome page, and a form on the public changelog page that asks for confirmation by email. The links in the emails open a page with a button, because mail scanners open every link. The form answers the same for addresses already on the list, and sends at most 2 emails a day per address and 20 in total. Requests nobody confirms are deleted after 7 days, people who leave after 30. Privacy Policy updated.
 - The worker can send React emails: it renders them in a short-lived child process (`src/worker/render-email.tsx`), because react-dom doesn't render to HTML under the worker's `react-server` condition.
 
 ### Changed

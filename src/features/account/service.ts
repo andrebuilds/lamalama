@@ -52,7 +52,8 @@ export async function setExportEmails(userId: string, exportEmails: boolean) {
 /**
  * Deletes the user and every workspace they own: the personal one and any
  * shared ones, for everyone in them. Memberships, sessions, sign-in
- * accounts and sent invitations go with the user (cascade). Returns the
+ * accounts and sent invitations go with the user (cascade), and their
+ * address leaves the newsletter. Returns the
  * deleted workspace ids for storage cleanup.
  */
 export async function deleteUserAccount(userId: string) {
@@ -68,7 +69,10 @@ export async function deleteUserAccount(userId: string) {
     })
     const workspaceIds = owned.map((workspace) => workspace.id)
     await tx.workspace.deleteMany({ where: { id: { in: workspaceIds } } })
-    await tx.user.delete({ where: { id: userId } })
+    const { email } = await tx.user.delete({ where: { id: userId } })
+    await tx.newsletterSubscriber.deleteMany({
+      where: { email: email.toLowerCase() },
+    })
     return { workspaceIds }
   })
 }

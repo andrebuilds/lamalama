@@ -1,5 +1,6 @@
 import "server-only"
 
+import { newsletterRetention } from "@/shared/config/limits"
 import { db } from "@/shared/db"
 import type { MaintenanceTask } from "@/shared/jobs/worker"
 
@@ -13,11 +14,13 @@ export const COUNTER_RETENTION_MS = 2 * 24 * 60 * 60 * 1000
 
 /**
  * Deletes data whose time is up: anti-abuse counters older than two days,
- * expired sessions and expired sign-in links. Returns the counts.
+ * expired sessions and sign-in links, newsletter requests nobody confirmed
+ * and people who left the newsletter. Returns the counts.
  */
 export async function purgeExpiredData(now: Date = new Date()) {
   const cutoff = new Date(now.getTime() - COUNTER_RETENTION_MS)
-  const [buckets, authCounters, sessions, verifications] =
+  const before = (ms: number) => new Date(now.getTime() - ms)
+  const [buckets, authCounters, sessions, verifications, subscribers] =
     await db.$transaction([
       db.rateLimitBucket.deleteMany({ where: { windowStart: { lt: cutoff } } }),
       db.rateLimit.deleteMany({
@@ -25,11 +28,23 @@ export async function purgeExpiredData(now: Date = new Date()) {
       }),
       db.session.deleteMany({ where: { expiresAt: { lt: now } } }),
       db.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
+      db.newsletterSubscriber.deleteMany({
+        where: {
+          OR: [
+            {
+              confirmedAt: null,
+              requestedAt: { lt: before(newsletterRetention.pendingMs) },
+            },
+            { unsubscribedAt: { lt: before(newsletterRetention.leftMs) } },
+          ],
+        },
+      }),
     ])
   return {
     counters: buckets.count + authCounters.count,
     sessions: sessions.count,
     verifications: verifications.count,
+    subscribers: subscribers.count,
   }
 }
 
@@ -38,10 +53,11 @@ export const retentionMaintenance: MaintenanceTask[] = [
     name: "retention.purge-expired-data",
     everyMs: 6 * 60 * 60 * 1000,
     run: async () => {
-      const { counters, sessions, verifications } = await purgeExpiredData()
-      if (counters + sessions + verifications > 0) {
+      const { counters, sessions, verifications, subscribers } =
+        await purgeExpiredData()
+      if (counters + sessions + verifications + subscribers > 0) {
         console.info(
-          `[maintenance] purged ${counters} counter(s), ${sessions} session(s), ${verifications} sign-in link(s)`
+          `[maintenance] purged ${counters} counter(s), ${sessions} session(s), ${verifications} sign-in link(s), ${subscribers} newsletter address(es)`
         )
       }
     },

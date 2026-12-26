@@ -31,7 +31,12 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
  * keeps clear of the marketing layout's llama on the right, and the bottom
  * padding leaves the footer llama room to stand below the list.
  */
-export function ChangelogView() {
+export function ChangelogView({
+  newsletter,
+}: {
+  /** The signup form, from the page (slices don't nest). */
+  newsletter?: React.ReactNode
+}) {
   return (
     // Same frame as the Help Center, so the Resources pages line up.
     <div className="mx-auto max-w-5xl px-4 pt-16 pb-24 sm:px-6 sm:pt-20 md:px-8 lg:pb-80">
@@ -44,6 +49,7 @@ export function ChangelogView() {
           Every feature, improvement and fix we ship, newest first.
         </p>
       </header>
+      {newsletter}
 
       <div className="relative mt-10 lg:mt-14">
         {/* The timeline's spine, behind the release icons. */}

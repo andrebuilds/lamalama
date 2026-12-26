@@ -54,6 +54,26 @@ export const userLimits = {
  */
 export const exportEmailsPerDay = 40
 
+/**
+ * The public newsletter form. Its confirmation emails come out of the same
+ * daily quota as the sign-in links.
+ */
+export const newsletterLimits = {
+  requestsPerEmailPerDay: 2,
+  /** Everybody together. */
+  requestsPerDay: 20,
+} as const
+
+const dayMs = 24 * 60 * 60 * 1000
+
+/** The Privacy Policy states these periods: change both together. */
+export const newsletterRetention = {
+  /** A request nobody confirmed; its link stops working too. */
+  pendingMs: 7 * dayMs,
+  /** Someone who left. */
+  leftMs: 30 * dayMs,
+} as const
+
 /** The staff console (/admin). */
 export const adminLimits = {
   /** Rows per page on the Users tab. */

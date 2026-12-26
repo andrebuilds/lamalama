@@ -74,6 +74,10 @@ export const releases: Release[] = [
         type: "new",
         text: "Deleting your account now sends a confirmation of what was deleted.",
       },
+      {
+        type: "new",
+        text: "A newsletter with what's new, only if you ask for it: on this page or in Settings → Emails.",
+      },
     ],
   },
   {
