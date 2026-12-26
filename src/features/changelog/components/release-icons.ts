@@ -1,0 +1,30 @@
+import {
+  BookOpenIcon,
+  CloudRainIcon,
+  CloudUploadIcon,
+  CookieIcon,
+  KeyRoundIcon,
+  MailCheckIcon,
+  RocketIcon,
+  ScaleIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+  Volume2Icon,
+  type LucideIcon,
+} from "lucide-react"
+
+import type { ReleaseIcon } from "../lib/releases"
+
+export const releaseIcons: Record<ReleaseIcon, LucideIcon> = {
+  "book-open": BookOpenIcon,
+  "cloud-rain": CloudRainIcon,
+  "cloud-upload": CloudUploadIcon,
+  cookie: CookieIcon,
+  "key-round": KeyRoundIcon,
+  "mail-check": MailCheckIcon,
+  rocket: RocketIcon,
+  scale: ScaleIcon,
+  "shield-check": ShieldCheckIcon,
+  users: UsersIcon,
+  volume: Volume2Icon,
+}

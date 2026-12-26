@@ -73,7 +73,8 @@ export function PrivacyPolicy() {
       <ul>
         <li>
           If you ask for it: your email address, where and when you asked, when
-          you confirmed and when you left. You don&apos;t need an account.
+          you confirmed and when you left, and which newsletters we sent you and
+          whether they arrived. You don&apos;t need an account.
         </li>
       </ul>
       <h3>Technical data</h3>

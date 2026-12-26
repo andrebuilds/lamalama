@@ -9,8 +9,9 @@ export {
   type AdminUserRow,
 } from "./queries"
 export { listUsersParamsSchema } from "./schema"
+export { writeAudit } from "./service"
 export { toCsv } from "./lib/csv"
-export { formatDateTime } from "./lib/format"
+export { formatDate, formatDateTime } from "./lib/format"
 export { AuditLogTable } from "./components/audit-log-table"
 export { CreateUserForm } from "./components/create-user-form"
 export {

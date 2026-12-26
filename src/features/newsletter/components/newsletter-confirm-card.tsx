@@ -14,52 +14,28 @@ import { LinkButton } from "@/shared/ui/link-button"
 import { Spinner } from "@/shared/ui/spinner"
 import { toast } from "@/shared/ui/toast"
 
-import { confirmNewsletter, leaveNewsletter } from "../actions"
-
-const texts = {
-  confirm: {
-    title: "Get the newsletter?",
-    text: "An email when we ship something new, to",
-    button: "Confirm",
-    doneTitle: "You’re on the list",
-    doneText:
-      "We’ll write when there’s something new. Every email has a link to stop.",
-  },
-  leave: {
-    title: "Stop the newsletter?",
-    text: "We won’t send it any more to",
-    button: "Unsubscribe",
-    doneTitle: "You’re unsubscribed",
-    doneText: "You won’t get the newsletter any more.",
-  },
-}
+import { confirmNewsletter } from "../actions"
 
 /**
- * Behind the links in the emails. The link only opens this card and the
- * button does the work: mail scanners open every link in an email, and
- * would otherwise confirm or unsubscribe people by themselves.
+ * Behind the link in the confirmation email. The link only opens this card
+ * and the button does the work: mail scanners open every link in an email,
+ * and would otherwise confirm people by themselves.
  */
-export function NewsletterLinkCard({
-  kind,
+export function NewsletterConfirmCard({
   token,
   email,
-  done: initiallyDone,
+  confirmed,
 }: {
-  kind: "confirm" | "leave"
   token: string
   email: string
-  /** Already confirmed, or already off the list. */
-  done: boolean
+  confirmed: boolean
 }) {
-  const [done, setDone] = useState(initiallyDone)
+  const [done, setDone] = useState(confirmed)
   const [isPending, startTransition] = useTransition()
-  const text = texts[kind]
 
-  const run = () => {
+  const confirm = () => {
     startTransition(async () => {
-      const result = await (kind === "confirm"
-        ? confirmNewsletter(token)
-        : leaveNewsletter(token))
+      const result = await confirmNewsletter(token)
       if (result.ok) setDone(true)
       else toast.add({ type: "error", title: result.error.message })
     })
@@ -69,14 +45,14 @@ export function NewsletterLinkCard({
     <Card className="[--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)]">
       <CardHeader className="gap-2 text-center" role="status">
         <CardTitle className="text-2xl font-semibold tracking-tight">
-          <h1>{done ? text.doneTitle : text.title}</h1>
+          <h1>{done ? "You’re on the list" : "Get the newsletter?"}</h1>
         </CardTitle>
         <CardDescription className="text-base">
           {done ? (
-            text.doneText
+            "We’ll write when there’s something new. Every email has a link to stop."
           ) : (
             <>
-              {text.text}{" "}
+              An email when we ship something new, to{" "}
               <span className="font-medium break-all text-foreground">
                 {email}
               </span>
@@ -94,11 +70,11 @@ export function NewsletterLinkCard({
           <Button
             size="lg"
             className="w-full"
-            onClick={run}
+            onClick={confirm}
             disabled={isPending}
           >
             {isPending && <Spinner data-icon="inline-start" />}
-            {text.button}
+            Confirm
           </Button>
         )}
       </CardContent>

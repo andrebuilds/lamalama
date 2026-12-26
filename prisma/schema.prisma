@@ -186,16 +186,100 @@ model NewsletterSubscriber {
   id             String    @id @default(cuid())
   email          String    @unique // stored lowercase
   source         String // where they asked: "settings", "welcome", "changelog"
-  // In the confirmation and unsubscribe links; never changes, so the links
-  // in old newsletters keep working.
+  // In the confirmation link.
   token          String    @unique
   requestedAt    DateTime  @default(now())
   confirmedAt    DateTime?
   unsubscribedAt DateTime?
+  // When Resend last had them as a subscribed contact. Someone Resend says
+  // unsubscribed left through a newsletter's link, unless they confirmed
+  // again after this.
+  syncedAt       DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
+  received NewsletterRecipient[]
+
   @@map("newsletter_subscribers")
+}
+
+enum NewsletterStatus {
+  QUEUED
+  SENDING
+  // Resend took it; who got it is on the recipients.
+  SENT
+  FAILED
+}
+
+// A newsletter that was sent, or should have been. The id is the one its
+// changelog entry carries (features/changelog/lib/releases.ts): one row per
+// entry is what stops it from ever going out twice.
+model Newsletter {
+  id           String           @id
+  subject      String
+  status       NewsletterStatus @default(QUEUED)
+  // For the admin, when FAILED.
+  errorMessage String?
+  // Sent by the worker on its own, not from /admin.
+  automatic    Boolean
+  sentAt       DateTime?
+  // When we last asked Resend who got it.
+  checkedAt    DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  sends      NewsletterSend[]
+  recipients NewsletterRecipient[]
+
+  @@map("newsletters")
+}
+
+// One Resend broadcast: the first send, or a retry for whoever it missed.
+model NewsletterSend {
+  id           String    @id @default(cuid())
+  newsletterId String
+  // Saved while it's still a draft, so a crash can't send a second one.
+  broadcastId  String?   @unique
+  acceptedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  newsletter Newsletter            @relation(fields: [newsletterId], references: [id], onDelete: Cascade)
+  recipients NewsletterRecipient[]
+
+  @@index([newsletterId])
+  @@map("newsletter_sends")
+}
+
+enum NewsletterDelivery {
+  // Not sent yet, or Resend never sent it.
+  PENDING
+  SENT
+  DELIVERED
+  BOUNCED
+  // Resend refused: the address bounced or complained before.
+  SUPPRESSED
+  // Marked as spam.
+  COMPLAINED
+  // They left between the snapshot and the send.
+  SKIPPED
+}
+
+// Who a newsletter was for, fixed when it was queued. Goes with the
+// subscriber's row: no address outlives its owner's wish to be on the list.
+model NewsletterRecipient {
+  newsletterId String
+  subscriberId String
+  sendId       String
+  delivery     NewsletterDelivery @default(PENDING)
+
+  newsletter Newsletter           @relation(fields: [newsletterId], references: [id], onDelete: Cascade)
+  subscriber NewsletterSubscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  send       NewsletterSend       @relation(fields: [sendId], references: [id], onDelete: Cascade)
+
+  @@id([newsletterId, subscriberId])
+  @@index([subscriberId])
+  @@index([sendId])
+  @@map("newsletter_recipients")
 }
 
 // A pending email invitation to join a workspace with a given role.

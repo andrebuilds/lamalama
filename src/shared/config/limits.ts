@@ -62,6 +62,8 @@ export const newsletterLimits = {
   requestsPerEmailPerDay: 2,
   /** Everybody together. */
   requestsPerDay: 20,
+  /** Test emails an admin can send themselves. */
+  testsPerDay: 10,
 } as const
 
 const dayMs = 24 * 60 * 60 * 1000
@@ -74,10 +76,26 @@ export const newsletterRetention = {
   leftMs: 30 * dayMs,
 } as const
 
+/** Timing of a newsletter's send (features/newsletter/sending.ts). */
+export const newsletterSending = {
+  /** Older changelog entries are never sent automatically. */
+  freshMs: 7 * dayMs,
+  /** Resend's news about who got it can be 15 minutes old. */
+  settleMs: 30 * 60 * 1000,
+  /** A send this old that didn't finish lost its worker. */
+  stuckMs: 2 * 60 * 60 * 1000,
+  /** Opening the admin page asks Resend at most this often... */
+  refreshMs: 60 * 1000,
+  /** ...and no longer once the newsletter is this old. */
+  watchMs: 30 * dayMs,
+} as const
+
 /** The staff console (/admin). */
 export const adminLimits = {
   /** Rows per page on the Users tab. */
   usersPerPage: 20,
   /** Newest entries shown on the Logs tab (the CSV has them all). */
   auditLogRows: 50,
+  /** Rows per page of newsletter subscribers. */
+  subscribersPerPage: 50,
 } as const
