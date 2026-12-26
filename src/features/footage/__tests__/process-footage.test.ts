@@ -130,12 +130,12 @@ describe.runIf(hasStorage)("processFootage job", () => {
     const auto = clip.markers.filter((m) => m.source === "AUTO")
     expect(auto.some((m) => Math.abs(m.atMs - 3000) <= 100)).toBe(true)
 
-    // The converted video is a silent H.264 MP4 in storage.
+    // The converted video is an H.264 MP4 in storage, with its sound.
     const out = join(dir, "out.mp4")
     await storage.downloadToFile(clip.videoKey ?? "", out)
     expect(await media.probeVideo(out)).toMatchObject({
       codec: "h264",
-      hasAudio: false,
+      hasAudio: true,
     })
     expect(await storage.fileSize(clip.posterKey ?? "")).toBeGreaterThan(0)
     expect(await storage.fileSize(clip.thumbnailsKey ?? "")).toBeGreaterThan(0)

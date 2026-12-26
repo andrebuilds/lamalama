@@ -79,7 +79,7 @@ export function pickAutoMarkers(scenes: SceneChange[], durationMs: number) {
 
 // ── ffmpeg arguments ───────────────────────────────────────────────────────
 
-/** H.264 MP4 that starts playing before it fully loads; no audio. */
+/** H.264 MP4 that starts playing before it fully loads, with its sound. */
 export function transcodeArgs(input: string, output: string) {
   const max = R.maxDimension
   return [
@@ -87,7 +87,17 @@ export function transcodeArgs(input: string, output: string) {
     input,
     "-map",
     "0:v:0",
-    "-an", // ads get a voiceover; recorded sound never leaks in
+    // "?": a clip without sound is fine.
+    "-map",
+    "0:a:0?",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "160k",
+    "-ac",
+    "2",
+    "-ar",
+    "48000",
     "-vf",
     `scale='min(${max},iw)':'min(${max},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30`,
     "-c:v",

@@ -46,12 +46,22 @@ function useSyncedVideo(
     ready: number | null
     speed: number
     playing: boolean
+    /** Its sound, 0–1. Left out: always silent. */
+    volume?: number
   }
 ) {
+  // The browser refused to start it with sound (no click on the page yet,
+  // or its own rules): it plays silently until the next time it's started.
+  const soundRefused = useRef(false)
   useEffect(() => {
     const video = ref.current
     if (!video) return
-    const { at, ready, speed, playing } = input
+    const { at, ready, speed, playing, volume = 0 } = input
+    if (!playing) soundRefused.current = false
+    const audible = at !== null && playing && volume > 0
+    const muted = !audible || soundRefused.current
+    if (video.muted !== muted) video.muted = muted
+    if (audible && video.volume !== volume) video.volume = volume
     const seek = (seconds: number, tolerance: number) => {
       if (Math.abs(video.currentTime - seconds) > tolerance && !video.seeking) {
         video.currentTime = seconds
@@ -66,8 +76,11 @@ function useSyncedVideo(
       if (video.playbackRate !== speed) video.playbackRate = speed
       seek(at, maxDrift)
       if (video.paused) {
-        video.play().catch(() => {
-          // A pause interrupted it, or autoplay rules: the next frame retries.
+        video.play().catch((error: unknown) => {
+          // A pause interrupted it, or autoplay rules: the next frame
+          // retries, without sound if that's what the browser objects to.
+          if (error instanceof DOMException && error.name === "NotAllowedError")
+            soundRefused.current = true
         })
       }
     } else {
@@ -99,6 +112,7 @@ export function PlayerFootage({
   adMs,
   playing,
   styleFor,
+  volumeFor,
   onVideoError,
 }: {
   videoUrl: string
@@ -109,6 +123,8 @@ export function PlayerFootage({
   playing: boolean
   /** Transition styles for a part at a moment (from the composition). */
   styleFor: (part: PlayerPart, localMs: number) => Look
+  /** A part's sound at a moment, 0–1 (from the composition). */
+  volumeFor: (part: PlayerPart, localMs: number) => number
   onVideoError?: () => void
 }) {
   const [states, setStates] = useState<[VideoState, VideoState]>([
@@ -234,6 +250,7 @@ export function PlayerFootage({
             adMs={adMs}
             playing={playing}
             styleFor={styleFor}
+            volumeFor={volumeFor}
             onState={report}
             onVideoError={onVideoError}
           />
@@ -255,6 +272,7 @@ function Slot({
   adMs,
   playing,
   styleFor,
+  volumeFor,
   onState,
   onVideoError,
 }: {
@@ -273,6 +291,7 @@ function Slot({
   adMs: number
   playing: boolean
   styleFor: (part: PlayerPart, localMs: number) => Look
+  volumeFor: (part: PlayerPart, localMs: number) => number
   onState: (slot: number, state: VideoState) => void
   onVideoError?: () => void
 }) {
@@ -283,6 +302,7 @@ function Slot({
     ready,
     speed: active?.speed ?? 1,
     playing,
+    volume: active ? volumeFor(active, adMs - active.outStartMs) : 0,
   })
   // Report where the video really is, from its own events.
   useEffect(() => {

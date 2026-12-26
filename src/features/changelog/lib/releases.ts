@@ -9,6 +9,7 @@ import {
   ScaleIcon,
   ShieldCheckIcon,
   UsersIcon,
+  Volume2Icon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -27,6 +28,32 @@ export type Release = {
 
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
+  {
+    version: "Sound",
+    date: "2026-12-26",
+    title: "Your videos have their sound",
+    description:
+      "What you say in a clip is now in the editor and in the exported video.",
+    icon: Volume2Icon,
+    changes: [
+      {
+        type: "new",
+        text: "Clips you upload keep their sound, in the preview and in the export. It fades when one clip turns into the next.",
+      },
+      {
+        type: "improved",
+        text: "Clips uploaded before today were saved without sound: upload them again to hear them.",
+      },
+      {
+        type: "improved",
+        text: "A video you haven't named downloads with your product's name instead of \"Untitled video\".",
+      },
+      {
+        type: "fixed",
+        text: "Exports of longer videos no longer stop halfway.",
+      },
+    ],
+  },
   {
     version: "Emails",
     date: "2026-12-26",

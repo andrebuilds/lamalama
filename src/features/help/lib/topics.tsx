@@ -165,7 +165,9 @@ export const helpTopics: HelpTopic[] = [
             analysed to find its key moments: where something happens on screen.
             You can keep working while that runs; the clip shows its progress
             and opens when it&apos;s ready. With an AI key, each key moment also
-            gets a short description of what&apos;s on screen.
+            gets a short description of what&apos;s on screen. A video you
+            upload keeps its sound, in the editor and in the export; recordings
+            made in LamaLama have none.
           </p>
         ),
       },

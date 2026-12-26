@@ -91,6 +91,8 @@ export type FootageStageProps = {
   preview?: boolean
   /** Editor preview: whether the Player is playing forward. */
   playing?: boolean
+  /** The clip's sound, 0–1 (a video fades it between clips). */
+  volume?: number
   /** The brand kit's fonts for text, and accent colours (best first). */
   fonts?: StageFonts
   accents?: string[]
@@ -136,6 +138,7 @@ export function FootageStage({
   onVideoError,
   preview = false,
   playing = false,
+  volume = 1,
   fonts = defaultStageFonts,
   accents = [],
   logoUrl = null,
@@ -328,6 +331,9 @@ export function FootageStage({
                   styleFor={(part, localMs) =>
                     partLook(part, localMs, irisAt, unit)
                   }
+                  volumeFor={(part, localMs) =>
+                    volume * partVolume(part, localMs)
+                  }
                   onVideoError={onVideoError}
                 />
                 {magnifiers.length > 0 && (
@@ -378,6 +384,7 @@ export function FootageStage({
                             ? { ...next.transition, durationMs: next.inMs }
                             : null
                         }
+                        volume={volume}
                         irisAt={{ x: pose.focusX, y: pose.focusY }}
                         unit={unit}
                         onVideoError={onVideoError}
@@ -473,6 +480,7 @@ function PartLayer({
   lengthMs,
   enter,
   exit,
+  volume,
   irisAt,
   unit,
   onVideoError,
@@ -487,6 +495,8 @@ function PartLayer({
   lengthMs: number
   enter: Transition | null
   exit: Transition | null
+  /** The clip's own sound, 0–1 (this part's transitions fade it more). */
+  volume: number
   irisAt: { x: number; y: number }
   unit: number
   onVideoError?: () => void
@@ -500,16 +510,8 @@ function PartLayer({
   const localFrame = useCurrentFrame()
   const localMs = (localFrame / stageFps) * 1000
   const adFrame = partFrom + localFrame
-  const inT =
-    enter && enter.durationMs > 0 ? clamp01(localMs / enter.durationMs) : 1
-  const outT =
-    exit && exit.durationMs > 0
-      ? clamp01((localMs - (lengthMs - exit.durationMs)) / exit.durationMs)
-      : 0
-  const look = {
-    ...(enter && inT < 1 ? enterStyle(enter, inT, irisAt, unit) : {}),
-    ...(exit && outT > 0 ? exitStyle(exit, outT, unit) : {}),
-  }
+  const part = { outStartMs: 0, outEndMs: lengthMs, enter, exit }
+  const look = partLook(part, localMs, irisAt, unit)
   const whip = look.whipBlur ?? 0
 
   return (
@@ -539,7 +541,7 @@ function PartLayer({
       {/* Renders only (the preview plays PlayerFootage): exact frames. */}
       <OffthreadVideo
         src={videoUrl}
-        muted
+        volume={volume * partVolume(part, localMs)}
         trimBefore={trimBefore}
         playbackRate={speed}
         onError={onVideoError}
@@ -681,25 +683,41 @@ export function exitStyle(
 }
 
 /** A part's transition look at `localMs` into it (enter and exit). */
+/** How far into its transitions a part is: `inT` 0→1, then `outT` 0→1. */
+function transitionTimes(part: TimedPart, localMs: number) {
+  const lengthMs = part.outEndMs - part.outStartMs
+  const { enter, exit } = part
+  return {
+    inT:
+      enter && enter.durationMs > 0 ? clamp01(localMs / enter.durationMs) : 1,
+    outT:
+      exit && exit.durationMs > 0
+        ? clamp01((localMs - (lengthMs - exit.durationMs)) / exit.durationMs)
+        : 0,
+  }
+}
+
+type TimedPart = {
+  outStartMs: number
+  outEndMs: number
+  enter: Transition | null
+  exit: Transition | null
+}
+
+/** A part's sound, 0–1: it fades in and out over its transitions. */
+export function partVolume(part: TimedPart, localMs: number) {
+  const { inT, outT } = transitionTimes(part, localMs)
+  return Math.min(inT, 1 - outT)
+}
+
 export function partLook(
-  part: {
-    outStartMs: number
-    outEndMs: number
-    enter: Transition | null
-    exit: Transition | null
-  },
+  part: TimedPart,
   localMs: number,
   irisAt: { x: number; y: number },
   unit: number
 ): LayerLook {
-  const lengthMs = part.outEndMs - part.outStartMs
   const { enter, exit } = part
-  const inT =
-    enter && enter.durationMs > 0 ? clamp01(localMs / enter.durationMs) : 1
-  const outT =
-    exit && exit.durationMs > 0
-      ? clamp01((localMs - (lengthMs - exit.durationMs)) / exit.durationMs)
-      : 0
+  const { inT, outT } = transitionTimes(part, localMs)
   return {
     ...(enter && inT < 1 ? enterStyle(enter, inT, irisAt, unit) : {}),
     ...(exit && outT > 0 ? exitStyle(exit, outT, unit) : {}),

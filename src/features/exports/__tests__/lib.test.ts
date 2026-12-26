@@ -4,9 +4,17 @@ import { renderFontFamily, stageFontsWith } from "@/remotion/fonts"
 import { adFonts } from "@/shared/config/ad-fonts"
 import { defaultPresentation } from "@/shared/motion"
 
-import { attachment, downloadFileName } from "../lib/files"
+import { attachment, downloadFileName, exportName } from "../lib/files"
 import { renderFingerprint } from "../lib/fingerprint"
 import { exportFileKey } from "../lib/keys"
+
+describe("exportName", () => {
+  it("names a video nobody named after the product", () => {
+    expect(exportName("Untitled video", "Acme")).toBe("Acme video")
+    expect(exportName("Untitled video", " ")).toBe("Untitled video")
+    expect(exportName("Launch", "Acme")).toBe("Launch")
+  })
+})
 
 describe("downloadFileName", () => {
   it("names the file after the video and its shape", () => {

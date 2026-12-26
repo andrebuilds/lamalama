@@ -17,6 +17,7 @@ import { defaultStageFonts, type StageFonts } from "../components/TextLayer"
 import {
   FootageStage,
   partLook,
+  partVolume,
   stageDurationMs,
   type LayerLook,
 } from "./FootageStage"
@@ -94,23 +95,20 @@ export function ProjectStage({
         const next = slots[i + 1]
         const from = Math.round((slot.startMs / 1000) * fps)
         const to = Math.round((slot.endMs / 1000) * fps)
-        const look = partLook(
-          {
-            outStartMs: slot.startMs,
-            outEndMs: slot.endMs,
-            enter:
-              i > 0 && slot.inMs > 0
-                ? { ...clip.transition, durationMs: slot.inMs }
-                : null,
-            exit:
-              next && next.inMs > 0
-                ? { ...clips[i + 1]!.transition, durationMs: next.inMs }
-                : null,
-          },
-          timeMs - slot.startMs,
-          { x: 0.5, y: 0.5 },
-          unit
-        )
+        const part = {
+          outStartMs: slot.startMs,
+          outEndMs: slot.endMs,
+          enter:
+            i > 0 && slot.inMs > 0
+              ? { ...clip.transition, durationMs: slot.inMs }
+              : null,
+          exit:
+            next && next.inMs > 0
+              ? { ...clips[i + 1]!.transition, durationMs: next.inMs }
+              : null,
+        }
+        const localMs = timeMs - slot.startMs
+        const look = partLook(part, localMs, { x: 0.5, y: 0.5 }, unit)
         const showing = timeMs >= slot.startMs && timeMs < slot.endMs
         return (
           <Sequence
@@ -131,6 +129,7 @@ export function ProjectStage({
                 reduceMotion={reduceMotion}
                 preview={preview}
                 playing={playing && showing}
+                volume={partVolume(part, localMs)}
                 fonts={fonts}
                 accents={accents}
                 logoUrl={logoUrl}
