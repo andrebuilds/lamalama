@@ -8,6 +8,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarSeparator,
   useSidebar,
 } from "@/shared/ui/sidebar"
 import { Spinner } from "@/shared/ui/spinner"
@@ -15,9 +16,26 @@ import { Spinner } from "@/shared/ui/spinner"
 import { adminNavItem, isActive, navItems } from "./nav-config"
 
 export function NavMain({ isAdmin }: { isAdmin: boolean }) {
+  return (
+    <>
+      <NavGroup items={navItems} />
+      {isAdmin && (
+        <>
+          <SidebarSeparator className="mx-3 bg-sidebar-border/60 group-data-[collapsible=icon]:mx-2" />
+          <NavGroup items={[adminNavItem]} />
+        </>
+      )}
+    </>
+  )
+}
+
+function NavGroup({
+  items,
+}: {
+  items: readonly ((typeof navItems)[number] | typeof adminNavItem)[]
+}) {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
-  const items = isAdmin ? [...navItems, adminNavItem] : navItems
 
   return (
     <SidebarGroup>

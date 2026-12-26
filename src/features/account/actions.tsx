@@ -7,6 +7,8 @@ import { headers } from "next/headers"
 import { redirect, unstable_rethrow } from "next/navigation"
 
 import { auth, isFreshSession, requireUser } from "@/features/auth"
+import { site } from "@/shared/config/site"
+import { sendEmail } from "@/shared/email"
 import { AppError } from "@/shared/lib/errors"
 import { normalizeUpload } from "@/shared/lib/normalize-image"
 import { rasterImageRules, sniffRasterImage } from "@/shared/lib/raster-image"
@@ -20,10 +22,12 @@ import {
   userFileKey,
 } from "@/shared/storage"
 
-import { deleteAccountSchema, mascotSchema } from "./schema"
+import { AccountDeletedEmail } from "./emails/account-deleted-email"
+import { deleteAccountSchema, exportEmailsSchema, mascotSchema } from "./schema"
 import {
   deleteUserAccount,
   setAvatar,
+  setExportEmails,
   setMascot as saveMascot,
 } from "./service"
 
@@ -139,6 +143,24 @@ export async function chooseMascot(
   }
 }
 
+/** Settings → Emails: emails when their exports finish, on or off. */
+export async function updateExportEmails(
+  value: unknown
+): Promise<Result<{ exportEmails: boolean }>> {
+  try {
+    const parsed = exportEmailsSchema.safeParse(value)
+    if (!parsed.success) throw new AppError("VALIDATION", "Choose on or off.")
+
+    const { user } = await requireUser()
+    await setExportEmails(user.id, parsed.data)
+    revalidatePath("/settings/emails")
+    return ok({ exportEmails: parsed.data })
+  } catch (error) {
+    unstable_rethrow(error)
+    return err(toResultError(error))
+  }
+}
+
 /**
  * Deletes the account and everything it owns, signs out and goes home.
  * The user confirms by typing their email, and must have signed in within
@@ -178,6 +200,14 @@ export async function deleteAccount(input: unknown): Promise<Result<never>> {
           console.warn("Couldn't delete account storage", folder, error)
         )
       )
+    )
+    // The account is gone either way: a failed confirmation only logs.
+    await sendEmail({
+      to: user.email,
+      subject: `Your ${site.name} account has been deleted`,
+      react: <AccountDeletedEmail workspaceCount={workspaceIds.length} />,
+    }).catch((error: unknown) =>
+      console.warn("Couldn't send the account deletion email", error)
     )
     revalidatePath("/", "layout")
   } catch (error) {

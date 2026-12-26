@@ -81,7 +81,7 @@ const steps = [
   },
   {
     title: "4. Export or share",
-    text: "Render an MP4 in 16:9, 9:16, 1:1 or 4:5, or send a link anyone can watch.",
+    text: "Render an MP4 in 16:9, 9:16 or 1:1, or send a link anyone can watch.",
   },
 ]
 

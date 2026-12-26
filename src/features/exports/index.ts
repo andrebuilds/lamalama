@@ -3,4 +3,5 @@
 export { ExportDialog } from "./components/export-dialog"
 export { attachment } from "./lib/files"
 export { getExportFile, getSharedVideo } from "./queries"
+export { getExportLocation } from "./service"
 export { exportShapes, type ExportShape, type ExportTarget } from "./schema"

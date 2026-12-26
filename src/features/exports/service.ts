@@ -38,10 +38,12 @@ export async function createExport(
   workspaceId: string,
   target: ExportTarget,
   shape: ExportShape,
-  name: string
+  name: string,
+  /** Who to tell when it's done. */
+  requestedById?: string
 ) {
   return db.export.create({
-    data: { workspaceId, ...targetWhere(target), shape, name },
+    data: { workspaceId, ...targetWhere(target), shape, name, requestedById },
     select: { id: true },
   })
 }
@@ -125,6 +127,61 @@ export async function failExport(exportId: string, message: string) {
   await db.export.updateMany({
     where: { id: exportId },
     data: { status: "FAILED", errorMessage: message },
+  })
+}
+
+/**
+ * What the email about a finished export needs, or null when nobody should
+ * get one: they turned these emails off, left the workspace, were
+ * deactivated or deleted their account.
+ */
+export async function getExportToAnnounce(exportId: string) {
+  const row = await db.export.findUnique({
+    where: { id: exportId },
+    select: {
+      id: true,
+      workspaceId: true,
+      name: true,
+      shape: true,
+      status: true,
+      durationMs: true,
+      sizeBytes: true,
+      errorMessage: true,
+      requestedBy: {
+        select: { id: true, email: true, banned: true, exportEmails: true },
+      },
+    },
+  })
+  const person = row?.requestedBy
+  if (!row || !person || person.banned || !person.exportEmails) return null
+  const member = await db.membership.findUnique({
+    where: {
+      userId_workspaceId: { userId: person.id, workspaceId: row.workspaceId },
+    },
+    select: { id: true },
+  })
+  return member ? { ...row, requestedBy: person } : null
+}
+
+/** Where an export is edited, for a member of its workspace. */
+export async function getExportLocation(userId: string, exportId: string) {
+  return db.export.findFirst({
+    where: {
+      id: exportId,
+      workspace: { memberships: { some: { userId } } },
+    },
+    select: {
+      workspaceId: true,
+      shape: true,
+      footage: { select: { id: true, brandKitId: true } },
+      project: {
+        select: {
+          id: true,
+          brandKitId: true,
+          clips: { select: { footageId: true }, take: 2 },
+        },
+      },
+    },
   })
 }
 

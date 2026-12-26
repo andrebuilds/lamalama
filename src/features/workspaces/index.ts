@@ -1,4 +1,5 @@
 // Public API of the workspaces slice. Other code imports only from here.
+export { activateWorkspace } from "./activate"
 export { getCurrentWorkspace, requireWorkspaceAccess } from "./queries"
 export {
   getInvitation,

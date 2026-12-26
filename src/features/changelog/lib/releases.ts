@@ -4,6 +4,7 @@ import {
   CloudUploadIcon,
   CookieIcon,
   KeyRoundIcon,
+  MailCheckIcon,
   RocketIcon,
   ScaleIcon,
   ShieldCheckIcon,
@@ -26,6 +27,28 @@ export type Release = {
 
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
+  {
+    version: "Emails",
+    date: "2026-12-26",
+    title: "We tell you when your video is ready",
+    description:
+      "Start an export, close the tab and get on with your day: an email arrives when it's done.",
+    icon: MailCheckIcon,
+    changes: [
+      {
+        type: "new",
+        text: "An email when a video you exported is ready. Its button opens the video with the download right there, in the right workspace.",
+      },
+      {
+        type: "new",
+        text: "If an export fails, the email says why. You can turn both off in Settings → Emails.",
+      },
+      {
+        type: "new",
+        text: "Deleting your account now sends a confirmation of what was deleted.",
+      },
+    ],
+  },
   {
     version: "Security",
     date: "2026-12-18",

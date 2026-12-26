@@ -18,6 +18,7 @@ import {
   markRendering,
   saveProgress,
 } from "../service"
+import { announceExport } from "./announce-export"
 
 const retriesExhausted =
   "We couldn’t export this video. Try again in a few minutes."
@@ -48,6 +49,7 @@ export async function renderExport(
   if (!input) return
   if (input.notReady) {
     await failExport(exportId, input.notReady)
+    await announceExport(exportId)
     return
   }
   await markRendering(exportId, renderFingerprint(input.stage))
@@ -72,9 +74,13 @@ export async function renderExport(
     const { size } = await stat(output)
     await finishExport(exportId, { key, sizeBytes: size, durationMs })
   } catch (error) {
-    if (isLastAttempt) await failExport(exportId, retriesExhausted)
+    if (isLastAttempt) {
+      await failExport(exportId, retriesExhausted)
+      await announceExport(exportId)
+    }
     throw error
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+  await announceExport(exportId)
 }

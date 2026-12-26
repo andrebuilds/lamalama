@@ -8,7 +8,8 @@ import {
   RefreshCwIcon,
   Share2Icon,
 } from "lucide-react"
-import { useCallback, useEffect, useState, useTransition } from "react"
+import { useSearchParams } from "next/navigation"
+import { useCallback, useEffect, useRef, useState, useTransition } from "react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { Button, buttonVariants } from "@/shared/ui/button"
@@ -75,8 +76,11 @@ export function ExportDialog({
   defaultShape?: ExportShape
   canEdit: boolean
 }) {
-  const [open, setOpen] = useState(false)
-  const [shape, setShape] = useState<ExportShape>(defaultShape)
+  // ?export=16:9 (the link in the export emails) opens it on that shape.
+  const linked = useSearchParams().get("export")
+  const linkedShape = exportShapes.find((each) => each === linked)
+  const [open, setOpen] = useState(linkedShape !== undefined)
+  const [shape, setShape] = useState<ExportShape>(linkedShape ?? defaultShape)
   const [panel, setPanel] = useState<ExportPanel | null>(null)
   const [isStarting, startTransition] = useTransition()
   const [isSharing, shareTransition] = useTransition()
@@ -87,6 +91,14 @@ export function ExportDialog({
     if (result.ok) setPanel(result.data)
     else toast.add({ type: "error", title: result.error.message })
   }, [target])
+
+  // Opened by the link: nothing pressed the button that loads the state.
+  const loadsOnMount = useRef(linkedShape !== undefined)
+  useEffect(() => {
+    if (!loadsOnMount.current) return
+    loadsOnMount.current = false
+    void load()
+  }, [load])
 
   // Follow a running export, open or closed (the button shows progress).
   const running = exportShapes.find((each) =>

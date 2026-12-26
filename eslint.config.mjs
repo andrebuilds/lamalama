@@ -54,6 +54,26 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // Renders the worker's emails: only their templates, which carry no
+    // server code (see src/shared/email/worker.ts).
+    files: ["src/worker/render-email.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            noAppImports,
+            {
+              group: ["@/features/*/*", "!@/features/*/emails"],
+              message:
+                "render-email.tsx imports features only via '@/features/<name>/emails'.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["src/shared/**"],
     rules: {
       "no-restricted-imports": [

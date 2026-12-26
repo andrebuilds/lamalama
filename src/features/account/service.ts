@@ -37,6 +37,18 @@ export async function setMascot(userId: string, mascot: string | null) {
   await db.user.update({ where: { id: userId }, data: { mascot } })
 }
 
+export async function getExportEmails(userId: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { exportEmails: true },
+  })
+  return user?.exportEmails ?? true
+}
+
+export async function setExportEmails(userId: string, exportEmails: boolean) {
+  await db.user.update({ where: { id: userId }, data: { exportEmails } })
+}
+
 /**
  * Deletes the user and every workspace they own: the personal one and any
  * shared ones, for everyone in them. Memberships, sessions, sign-in
