@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Dependencies updated (Dependabot pull requests #35, #36 and #37 in one go): Better Auth 1.7.31, Base UI 1.10, AWS SDK 3.1194, `@neon/config` 1.18.1 and, for the workflows, PyYAML 6.0.5 (CVE-2026-142207).
 - Dependencies updated (Dependabot pull requests #15 and #28 to #31 in one go): Next.js 16.5.3, Remotion 4.0.550 (all Remotion packages together: separate pull requests left two versions installed and broke the build), AI SDK, pg-boss, Resend, vitest 4.1.12, CodeQL action 4.39.7. `mysql2` is pinned to 3.27 and `postcss-selector-parser` updated, for their advisories.
 - The Security check's `npm audit` step reads `.github/audit-allowlist.json`: a high or critical advisory with no fix can be accepted there, with the reason and an expiry date. The two `domutils` advisories are listed until 31 March 2027 (it only turns our own email templates into text).
 - `semver` is pinned to the patched releases (6.3.2 and 7.8.6) through npm overrides. Dependabot could not update it, and its failed run on `main` made Railway skip the deploy.
