@@ -53,5 +53,5 @@ npm run test:e2e   # builds and starts the app and the worker on port 3100
 **Railway** (both services, Settings):
 
 - Source: **Wait for CI** on, so a red `main` is never deployed.
-- Web service only: **Pre-deploy command** `npm run db:deploy`, so migrations run once, before the new version starts; **Healthcheck path** `/api/health`.
+- Web service only: **Pre-deploy command** `npm run db:deploy`, so migrations run once, before the new version starts; **Healthcheck path** `/api/health`. Railway keeps calling it every 30 seconds after the deploy, so it must never query the database: Neon suspends only after 5 minutes without queries, and one `SELECT 1` there bills its compute around the clock. The database check is `/api/health/database`, called once per deploy by the smoke test; never point an uptime monitor at it.
 - PR Environments: off. They would copy production's variables into code from any pull request.
