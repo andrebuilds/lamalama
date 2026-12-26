@@ -19,7 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- Exports of real videos ran the worker out of memory and failed. A render now uses at most 3 browser tabs and a 1 GB cache of decoded frames, instead of Remotion's defaults (up to 8 tabs and half of the memory it sees).
+- Clips keep their sound: it was dropped on upload and again on export. The editor's preview and exports play it, faded over transitions. Clips uploaded before this have to be uploaded again.
+- Exports of real videos ran the worker out of memory and failed. A render now uses at most 2 browser tabs, a 512 MB cache of decoded frames and 4 encoder threads, instead of defaults that grow with the host's CPUs and memory.
+- Exports are tagged with the standard HD colours (BT.709); the colour matrix was left out, which players had to guess.
+- An export of a video nobody named is called after the product ("Acme video"), not "Untitled video".
 
 ### Security
 

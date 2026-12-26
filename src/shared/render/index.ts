@@ -18,8 +18,8 @@ import { withoutSignedLinks } from "./signed-links"
 export class RenderError extends Error {}
 
 /**
- * Renders `props` to an H.264 MP4 at `outputPath` (no audio track: the
- * editor has no audio). `onProgress` gets 0–1; aborting `signal` stops it.
+ * Renders `props` to an H.264 MP4 at `outputPath`, with the clips'
+ * sound (no audio track if none has any). `onProgress` gets 0–1; aborting `signal` stops it.
  */
 export async function renderVideo(input: {
   props: RenderProps

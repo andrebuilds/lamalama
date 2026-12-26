@@ -16,6 +16,7 @@ import {
 import { signedFileUrl } from "@/shared/storage"
 
 import type { ExportTarget } from "../schema"
+import { exportName } from "./files"
 
 // Only db, shared code and the compositions: the worker loads this, and a
 // feature's index would pull in its UI (and next/font).
@@ -199,7 +200,7 @@ export async function loadRenderInput(
       : []
 
   return {
-    name: loaded.name,
+    name: exportName(loaded.name, kit.name),
     kitId: kit.id,
     notReady,
     stage: {

@@ -53,6 +53,12 @@ describe.runIf(hasStorage)("renderExport job", () => {
         "lavfi",
         "-i",
         "testsrc=duration=3:size=1280x720:rate=30",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=3",
+        "-c:a",
+        "aac",
         "-c:v",
         "libx264",
         "-pix_fmt",
@@ -95,11 +101,16 @@ describe.runIf(hasStorage)("renderExport job", () => {
     expect(done.sizeBytes).toBeGreaterThan(1000)
     expect(done.fingerprint).toMatch(/^[0-9a-f]{32}$/)
 
-    // The stored file is a portrait 1080×1920 MP4 of the edit's length.
+    // The stored file is a portrait 1080×1920 MP4 of the edit's length,
+    // with the clip's sound.
     const output = join(dir, "export.mp4")
     await storage.downloadToFile(done.fileKey!, output)
     const info = await media.probeVideo(output)
-    expect(info).toMatchObject({ width: 1080, height: 1920 })
+    expect(info).toMatchObject({
+      width: 1080,
+      height: 1920,
+      hasAudio: true,
+    })
     expect(Math.abs(info!.durationMs - done.durationMs!)).toBeLessThan(100)
 
     // Done: a second run of the same job does nothing.

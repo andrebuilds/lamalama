@@ -14,6 +14,16 @@ export function downloadFileName(name: string, shape: ExportShape) {
   return `${safe || "Video"} ${shape.replace(":", "x")}.mp4`
 }
 
+/**
+ * What an export is called. A video nobody named says "Untitled video",
+ * which tells nothing in a downloads folder or an inbox: the product does.
+ */
+export function exportName(name: string, product: string) {
+  return name === "Untitled video" && product.trim()
+    ? `${product.trim()} video`
+    : name
+}
+
 /** A Content-Disposition that downloads under `fileName`. */
 export function attachment(fileName: string) {
   return `attachment; filename="${fileName.replace(/"/g, "")}"`

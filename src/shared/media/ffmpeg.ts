@@ -127,7 +127,9 @@ export async function probeVideo(
   const video = output.streams?.find((s) => s.codec_type === "video")
   if (!video?.width || !video.height) return null
 
-  const seconds = Number(output.format?.duration ?? video.duration)
+  // The picture's own length: the sound may run a little longer. WebM and
+  // Matroska don't say it per stream.
+  const seconds = Number(video.duration ?? output.format?.duration)
   const rotation = Math.abs(
     Number(video.tags?.rotate ?? video.side_data_list?.[0]?.rotation ?? 0)
   )

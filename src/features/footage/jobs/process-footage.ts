@@ -48,8 +48,8 @@ const messages = {
 const minutes = (n: number) => n * 60 * 1000
 
 /**
- * Converts one uploaded clip: checks it, makes a web-friendly MP4 (no
- * audio), a poster, a thumbnail strip and auto markers, then marks it READY.
+ * Converts one uploaded clip: checks it, makes a web-friendly MP4, a
+ * poster, a thumbnail strip and auto markers, then marks it READY.
  * File problems fail the clip at once; anything else (storage, network)
  * throws so the queue retries, and the last attempt records the failure.
  */
