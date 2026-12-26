@@ -4,6 +4,8 @@ export {
   FootageStatus,
   MarkerSource,
   MemberRole,
+  NewsletterDelivery,
+  NewsletterStatus,
   Prisma,
   UserRole,
 } from "./generated/client"

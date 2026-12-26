@@ -2,6 +2,7 @@ import { cn } from "@/shared/lib/utils"
 import { Badge } from "@/shared/ui/badge"
 
 import { releases, type ChangeType } from "../lib/releases"
+import { releaseIcons } from "./release-icons"
 
 const changeTypes: Record<ChangeType, { label: string; className: string }> = {
   new: {
@@ -58,59 +59,67 @@ export function ChangelogView({
           className="absolute top-5 bottom-0 left-5 hidden w-px bg-border md:block"
         />
         <ol className="flex flex-col gap-8 sm:gap-10">
-          {releases.map((release, index) => (
-            <li
-              key={`${release.version}-${release.date}`}
-              className="relative animate-in duration-500 fill-mode-both fade-in slide-in-from-bottom-3 motion-reduce:animate-none md:pl-16"
-              style={{ animationDelay: `${Math.min(index * 60, 360)}ms` }}
-            >
-              <span className="absolute top-1 left-0 hidden size-10 items-center justify-center rounded-full border bg-background shadow-sm md:flex">
-                <release.icon className="size-4" aria-hidden />
-              </span>
+          {releases.map((release, index) => {
+            const Icon = releaseIcons[release.icon]
+            return (
+              <li
+                key={`${release.version}-${release.date}`}
+                className="relative animate-in duration-500 fill-mode-both fade-in slide-in-from-bottom-3 motion-reduce:animate-none md:pl-16"
+                style={{ animationDelay: `${Math.min(index * 60, 360)}ms` }}
+              >
+                <span className="absolute top-1 left-0 hidden size-10 items-center justify-center rounded-full border bg-background shadow-sm md:flex">
+                  <Icon className="size-4" aria-hidden />
+                </span>
 
-              <article className="rounded-lg border bg-card p-5 shadow-sm sm:p-7">
-                <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span className="flex size-8 items-center justify-center rounded-md border md:hidden">
-                    <release.icon className="size-4" aria-hidden />
-                  </span>
-                  <Badge variant="outline">{release.version}</Badge>
-                  <time
-                    dateTime={release.date}
-                    className="text-sm text-muted-foreground"
-                  >
-                    {dateFormat.format(new Date(release.date))}
-                  </time>
-                </div>
+                <article className="rounded-lg border bg-card p-5 shadow-sm sm:p-7">
+                  <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <span className="flex size-8 items-center justify-center rounded-md border md:hidden">
+                      <Icon className="size-4" aria-hidden />
+                    </span>
+                    <Badge variant="outline">{release.version}</Badge>
+                    <time
+                      dateTime={release.date}
+                      className="text-sm text-muted-foreground"
+                    >
+                      {dateFormat.format(new Date(release.date))}
+                    </time>
+                  </div>
 
-                <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-                  {release.title}
-                </h2>
-                <p className="mt-2 leading-7 text-muted-foreground">
-                  {release.description}
-                </p>
+                  <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
+                    {release.title}
+                  </h2>
+                  <p className="mt-2 leading-7 text-muted-foreground">
+                    {release.description}
+                  </p>
 
-                <ul className="mt-5 flex flex-col gap-3">
-                  {release.changes.map((change) => {
-                    const type = changeTypes[change.type]
-                    return (
-                      <li key={change.text} className="flex items-start gap-3">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "mt-0.5 w-20 shrink-0 justify-center",
-                            type.className
-                          )}
+                  <ul className="mt-5 flex flex-col gap-3">
+                    {release.changes.map((change) => {
+                      const type = changeTypes[change.type]
+                      return (
+                        <li
+                          key={change.text}
+                          className="flex items-start gap-3"
                         >
-                          {type.label}
-                        </Badge>
-                        <span className="text-sm leading-6">{change.text}</span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </article>
-            </li>
-          ))}
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "mt-0.5 w-20 shrink-0 justify-center",
+                              type.className
+                            )}
+                          >
+                            {type.label}
+                          </Badge>
+                          <span className="text-sm leading-6">
+                            {change.text}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </article>
+              </li>
+            )
+          })}
         </ol>
       </div>
     </div>

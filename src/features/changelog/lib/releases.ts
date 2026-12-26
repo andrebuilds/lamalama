@@ -1,17 +1,17 @@
-import {
-  BookOpenIcon,
-  CloudRainIcon,
-  CloudUploadIcon,
-  CookieIcon,
-  KeyRoundIcon,
-  MailCheckIcon,
-  RocketIcon,
-  ScaleIcon,
-  ShieldCheckIcon,
-  UsersIcon,
-  Volume2Icon,
-  type LucideIcon,
-} from "lucide-react"
+// Data only: the job worker reads it too, and can't load React components.
+
+export type ReleaseIcon =
+  | "book-open"
+  | "cloud-rain"
+  | "cloud-upload"
+  | "cookie"
+  | "key-round"
+  | "mail-check"
+  | "rocket"
+  | "scale"
+  | "shield-check"
+  | "users"
+  | "volume"
 
 export type ChangeType = "new" | "improved" | "fixed"
 
@@ -22,7 +22,14 @@ export type Release = {
   date: string
   title: string
   description: string
-  icon: LucideIcon
+  /** A key of releaseIcons (components/release-icons.ts). */
+  icon: ReleaseIcon
+  /**
+   * Set it to send this entry as a newsletter, once: any short name never
+   * used before ("sound"). The worker sends it when it starts after the
+   * deploy; /admin/newsletter shows how it went. Never change it later.
+   */
+  newsletter?: string
   changes: { type: ChangeType; text: string }[]
 }
 
@@ -30,11 +37,12 @@ export type Release = {
 export const releases: Release[] = [
   {
     version: "Sound",
+    newsletter: "sound",
     date: "2026-12-26",
     title: "Your videos have their sound",
     description:
       "What you say in a clip is now in the editor and in the exported video.",
-    icon: Volume2Icon,
+    icon: "volume",
     changes: [
       {
         type: "new",
@@ -60,7 +68,7 @@ export const releases: Release[] = [
     title: "We tell you when your video is ready",
     description:
       "Start an export, close the tab and get on with your day: an email arrives when it's done.",
-    icon: MailCheckIcon,
+    icon: "mail-check",
     changes: [
       {
         type: "new",
@@ -86,7 +94,7 @@ export const releases: Release[] = [
     title: "Safer accounts",
     description:
       "A round of security work on accounts, following our updated security checklist.",
-    icon: ShieldCheckIcon,
+    icon: "shield-check",
     changes: [
       {
         type: "improved",
@@ -112,7 +120,7 @@ export const releases: Release[] = [
     title: "LamaLama is open source again",
     description:
       "The code behind LamaLama is public again, under the GNU AGPL-3.0. The service on lamalama.video stays free, and nothing changes in how you make your videos.",
-    icon: ScaleIcon,
+    icon: "scale",
     changes: [
       {
         type: "improved",
@@ -142,7 +150,7 @@ export const releases: Release[] = [
     title: "A Help Center and this Changelog",
     description:
       "Answers to how LamaLama works, and a record of everything that ships, both one click away from the top of the site.",
-    icon: BookOpenIcon,
+    icon: "book-open",
     changes: [
       {
         type: "new",
@@ -168,7 +176,7 @@ export const releases: Release[] = [
     title: "Big clips upload reliably",
     description:
       "Long recordings go up in small parts at the same time, and a dropped connection no longer means starting over.",
-    icon: CloudUploadIcon,
+    icon: "cloud-upload",
     changes: [
       {
         type: "improved",
@@ -198,7 +206,7 @@ export const releases: Release[] = [
     title: "LamaLama is now closed source",
     description:
       "The code behind LamaLama is now private. The service on lamalama.video stays free, and nothing changes in how you make your videos.",
-    icon: ScaleIcon,
+    icon: "scale",
     changes: [
       {
         type: "improved",
@@ -216,7 +224,7 @@ export const releases: Release[] = [
     title: "A safer LamaLama, behind the scenes",
     description:
       "Accounts, sign-in and your files are better protected against abuse, with fair daily limits that keep the service fast for everyone.",
-    icon: ShieldCheckIcon,
+    icon: "shield-check",
     changes: [
       {
         type: "improved",
@@ -246,7 +254,7 @@ export const releases: Release[] = [
     title: "Clear policies, and a llama that eats cookies",
     description:
       "Plain-language Terms, Privacy Policy and Cookie Policy, written for the GDPR and the EU Digital Services Act.",
-    icon: CookieIcon,
+    icon: "cookie",
     changes: [
       {
         type: "new",
@@ -268,7 +276,7 @@ export const releases: Release[] = [
     title: "Shared workspaces for your team",
     description:
       "Invite teammates into a workspace and choose exactly what each of them can do.",
-    icon: UsersIcon,
+    icon: "users",
     changes: [
       {
         type: "new",
@@ -294,7 +302,7 @@ export const releases: Release[] = [
     title: "Your AI key, encrypted",
     description:
       "Each workspace adds its own Anthropic API key. The AI features turn on with it, and every manual tool works without one.",
-    icon: KeyRoundIcon,
+    icon: "key-round",
     changes: [
       {
         type: "new",
@@ -312,7 +320,7 @@ export const releases: Release[] = [
     title: "LamaLama 0.1: from screen recording to product video",
     description:
       "Record or upload your app, let the AI direct the first cut, polish it in a real editor, then export an MP4 or share a link.",
-    icon: RocketIcon,
+    icon: "rocket",
     changes: [
       {
         type: "new",
@@ -350,7 +358,7 @@ export const releases: Release[] = [
     title: "Llamageddon",
     description:
       "Some days a product video isn't enough. Some days you need llamas.",
-    icon: CloudRainIcon,
+    icon: "cloud-rain",
     changes: [
       {
         type: "new",

@@ -60,7 +60,7 @@ describe.runIf(hasDatabase)("newsletter list", () => {
     const email = address("left")
     const token = (await service.requestSubscription(email))!
     await service.confirm(token)
-    await service.unsubscribe({ token })
+    await service.unsubscribe(email)
     expect(await service.isSubscribed(email)).toBe(false)
     expect(await service.confirm(token)).toBe(false)
     expect(await service.isSubscribed(email)).toBe(false)
@@ -73,10 +73,10 @@ describe.runIf(hasDatabase)("newsletter list", () => {
     const before = await db.newsletterSubscriber.findUniqueOrThrow({
       where: { email },
     })
-    await service.unsubscribe({ email: email.toUpperCase() })
+    await service.unsubscribe(email.toUpperCase())
     expect(await service.isSubscribed(email)).toBe(false)
 
-    // Back on, with the same link in old newsletters.
+    // Back on, on the same row.
     await service.subscribe(email, "welcome")
     expect(
       await db.newsletterSubscriber.findUniqueOrThrow({ where: { email } })
@@ -87,7 +87,7 @@ describe.runIf(hasDatabase)("newsletter list", () => {
     const [stale, gone, kept] = ["stale", "gone", "kept"].map(address)
     await service.requestSubscription(stale!)
     await service.subscribe(gone!, "settings")
-    await service.unsubscribe({ email: gone! })
+    await service.unsubscribe(gone!)
     await service.subscribe(kept!, "settings")
 
     const left = async () =>

@@ -1,6 +1,9 @@
 import type { Metadata } from "next"
 
-import { getSubscriberByToken, NewsletterLinkCard } from "@/features/newsletter"
+import {
+  getSubscriberByToken,
+  NewsletterConfirmCard,
+} from "@/features/newsletter"
 
 import { DeadLink } from "../../_components/dead-link"
 
@@ -28,11 +31,10 @@ export default async function ConfirmNewsletterPage({
     )
   }
   return (
-    <NewsletterLinkCard
-      kind="confirm"
+    <NewsletterConfirmCard
       token={token}
       email={subscriber.email}
-      done={subscriber.state === "subscribed"}
+      confirmed={subscriber.state === "subscribed"}
     />
   )
 }

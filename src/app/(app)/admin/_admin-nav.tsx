@@ -2,6 +2,7 @@
 
 import {
   LayoutDashboardIcon,
+  MailIcon,
   ScrollTextIcon,
   ShieldIcon,
   UserPlusIcon,
@@ -17,6 +18,7 @@ const tabs = [
   { href: "/admin", label: "Overview", icon: LayoutDashboardIcon },
   { href: "/admin/users", label: "Users", icon: UsersIcon },
   { href: "/admin/users/new", label: "Add user", icon: UserPlusIcon },
+  { href: "/admin/newsletter", label: "Newsletter", icon: MailIcon },
   { href: "/admin/security", label: "Security", icon: ShieldIcon },
   { href: "/admin/logs", label: "Logs", icon: ScrollTextIcon },
 ]
@@ -26,7 +28,14 @@ export function AdminNav() {
   const pathname = usePathname()
 
   return (
-    <Tabs value={pathname}>
+    // A newsletter's own page keeps the tab it was opened from.
+    <Tabs
+      value={
+        pathname.startsWith("/admin/newsletter/")
+          ? "/admin/newsletter"
+          : pathname
+      }
+    >
       <TabsList aria-label="Admin" className="max-w-full overflow-x-auto">
         {tabs.map((tab) => (
           <TabsTrigger

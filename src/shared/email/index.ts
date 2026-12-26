@@ -1,1 +1,1 @@
-export { sendEmail } from "./send-email"
+export { renderEmail, sendEmail } from "./send-email"

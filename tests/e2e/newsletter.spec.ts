@@ -70,9 +70,7 @@ test("the changelog form asks for a real address", async ({ page }) => {
   await expectNoViolations(page)
 })
 
-test("the links in the emails confirm and unsubscribe, with a click", async ({
-  page,
-}) => {
+test("the link in the email confirms, with a click", async ({ page }) => {
   const id = randomUUID()
   const email = `reader-${id}@example.com`
   const token = randomBytes(32).toString("base64url")
@@ -99,14 +97,11 @@ test("the links in the emails confirm and unsubscribe, with a click", async ({
     ).toBeVisible()
     expect((await confirmed()).confirmedAt).not.toBeNull()
 
-    await page.goto(`/newsletter/unsubscribe/${token}`)
-    expect((await confirmed()).unsubscribedAt).toBeNull()
-    await page.getByRole("button", { name: "Unsubscribe" }).click()
-    await expect(
-      page.getByRole("heading", { name: "You’re unsubscribed" })
-    ).toBeVisible()
-    expect((await confirmed()).unsubscribedAt).not.toBeNull()
-
+    // Someone who left isn't put back by the old link.
+    await query(
+      `update newsletter_subscribers set "unsubscribedAt" = now() where id = $1`,
+      [id]
+    )
     await page.goto(`/newsletter/confirm/${token}`)
     await expect(
       page.getByRole("heading", { name: "This link doesn’t work any more" })
@@ -114,4 +109,67 @@ test("the links in the emails confirm and unsubscribe, with a click", async ({
   } finally {
     await forget(email)
   }
+})
+
+test("an admin sees who asked for the newsletter, and can remove them", async ({
+  page,
+  adminUser,
+}) => {
+  const id = randomUUID()
+  const email = `reader-${adminUser.id}@example.com`.toLowerCase()
+  await query(
+    `insert into newsletter_subscribers (id, email, source, token, "confirmedAt", "updatedAt") values ($1, $2, 'changelog', $3, now(), now())`,
+    [id, email, randomBytes(32).toString("base64url")]
+  )
+  try {
+    await page.goto("/admin")
+    await page
+      .getByRole("tablist", { name: "Admin" })
+      .getByRole("tab", { name: "Newsletter" })
+      .click()
+    await expect(page).toHaveURL(/\/admin\/newsletter$/)
+    await page
+      .getByRole("searchbox", { name: "Search subscribers" })
+      .fill(email)
+    await page.getByRole("button", { name: "Search" }).click()
+    const row = page.getByRole("row").filter({ hasText: email })
+    await expect(row).toContainText("Subscribed")
+    await expect(row).toContainText("Changelog form")
+    await expectNoViolations(page)
+
+    await row.getByRole("button", { name: `Remove ${email}` }).click()
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Remove" })
+      .click()
+    await expect(page.getByText(`${email} removed`)).toBeVisible()
+    await expect(page.getByText("Nobody here")).toBeVisible()
+  } finally {
+    await forget(email)
+  }
+})
+
+test("an admin previews a newsletter before it goes out", async ({
+  page,
+  adminUser: _admin,
+}) => {
+  await page.goto("/admin/newsletter")
+  await page.getByRole("link", { name: "Your videos have their sound" }).click()
+  await expect(
+    page
+      .frameLocator("iframe")
+      .getByRole("heading", { name: "Your videos have their sound" })
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Send me a test" })
+  ).toBeVisible()
+  await expectNoViolations(page)
+})
+
+test("the newsletter tab doesn’t exist for regular users", async ({
+  page,
+  signedInUser: _user,
+}) => {
+  await page.goto("/admin/newsletter/sound")
+  await expect(page).toHaveURL(/\/dashboard$/)
 })

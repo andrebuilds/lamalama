@@ -30,7 +30,7 @@ export async function chooseNewsletter(
 
     const { user } = await requireUser()
     if (subscribed) await service.subscribe(user.email, source)
-    else await service.unsubscribe({ email: user.email })
+    else await service.unsubscribe(user.email)
     revalidatePath("/settings/emails")
     return ok({ subscribed })
   } catch (error) {
@@ -97,21 +97,6 @@ export async function confirmNewsletter(token: unknown): Promise<Result<null>> {
         "This link doesn’t work any more. Sign up again on the changelog page."
       )
     }
-    return ok(null)
-  } catch (error) {
-    unstable_rethrow(error)
-    return err(toResultError(error))
-  }
-}
-
-/** The button behind the link at the bottom of every newsletter. */
-export async function leaveNewsletter(token: unknown): Promise<Result<null>> {
-  try {
-    const parsed = tokenSchema.safeParse(token)
-    if (!parsed.success) {
-      throw new AppError("NOT_FOUND", "This link isn’t complete.")
-    }
-    await service.unsubscribe({ token: parsed.data })
     return ok(null)
   } catch (error) {
     unstable_rethrow(error)

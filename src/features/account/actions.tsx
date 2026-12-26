@@ -7,6 +7,7 @@ import { headers } from "next/headers"
 import { redirect, unstable_rethrow } from "next/navigation"
 
 import { auth, isFreshSession, requireUser } from "@/features/auth"
+import { leaveNewsletter } from "@/features/newsletter"
 import { site } from "@/shared/config/site"
 import { sendEmail } from "@/shared/email"
 import { AppError } from "@/shared/lib/errors"
@@ -187,6 +188,8 @@ export async function deleteAccount(input: unknown): Promise<Result<never>> {
     // Sign out first: it needs the session row, which the delete removes,
     // and it clears the cookies so no cached session outlives the user.
     await auth.api.signOut({ headers: await headers() })
+    // While the row still says whether Resend knows them.
+    await leaveNewsletter(user.email)
     const { workspaceIds } = await deleteUserAccount(user.id)
 
     // Storage cleanup is best-effort: a leftover folder costs cents; the
