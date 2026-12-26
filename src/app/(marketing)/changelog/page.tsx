@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { ChangelogView } from "@/features/changelog"
+import { NewsletterForm } from "@/features/newsletter"
 import { JsonLd, breadcrumbStructuredData, pageMetadata } from "@/shared/seo"
 
 export const metadata: Metadata = pageMetadata({
@@ -14,7 +15,7 @@ export default function ChangelogPage() {
   return (
     <>
       <JsonLd data={breadcrumbStructuredData("Changelog", "/changelog")} />
-      <ChangelogView />
+      <ChangelogView newsletter={<NewsletterForm />} />
     </>
   )
 }

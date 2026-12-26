@@ -10,6 +10,7 @@ const publicPages = [
   "/privacy",
   "/terms",
   "/cookies",
+  "/changelog",
   "/this-page-does-not-exist",
 ]
 

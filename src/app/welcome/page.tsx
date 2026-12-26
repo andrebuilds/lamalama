@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { ApiKeyForm, getKeyStatus, skipByokWelcome } from "@/features/ai-keys"
+import { isSubscribed, NewsletterCheckbox } from "@/features/newsletter"
 import { getCurrentWorkspace } from "@/features/workspaces"
 import { site } from "@/shared/config/site"
 import { Button } from "@/shared/ui/button"
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
  * can be added now or later from Settings → API key.
  */
 export default async function WelcomePage() {
-  const { workspace } = await getCurrentWorkspace()
+  const { user, workspace } = await getCurrentWorkspace()
   if (await getKeyStatus(workspace.id)) redirect("/dashboard")
 
   return (
@@ -67,6 +68,7 @@ export default async function WelcomePage() {
               <li>You can replace or remove it anytime in Settings.</li>
             </ol>
             <ApiKeyForm redirectTo="/dashboard" />
+            <NewsletterCheckbox initialValue={await isSubscribed(user.email)} />
             <form action={skipByokWelcome} className="self-center">
               <Button type="submit" variant="ghost">
                 I’ll do it later

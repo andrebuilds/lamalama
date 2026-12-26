@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { ExportEmailsSwitch, getExportEmails } from "@/features/account"
+import { isSubscribed, NewsletterSwitch } from "@/features/newsletter"
 import { getCurrentWorkspace } from "@/features/workspaces"
 import {
   Card,
@@ -14,7 +15,10 @@ export const metadata: Metadata = { title: "Emails" }
 
 export default async function EmailSettingsPage() {
   const { user } = await getCurrentWorkspace()
-  const exportEmails = await getExportEmails(user.id)
+  const [exportEmails, newsletter] = await Promise.all([
+    getExportEmails(user.id),
+    isSubscribed(user.email),
+  ])
 
   return (
     <Card>
@@ -27,6 +31,7 @@ export default async function EmailSettingsPage() {
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <ExportEmailsSwitch initialValue={exportEmails} />
+        <NewsletterSwitch initialValue={newsletter} />
       </CardContent>
     </Card>
   )
