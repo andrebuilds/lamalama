@@ -80,6 +80,11 @@ export const newsletterRetention = {
 export const newsletterSending = {
   /** Older changelog entries are never sent automatically. */
   freshMs: 7 * dayMs,
+  /**
+   * Don't ask Resend who got it before this: asked too soon it answers
+   * "nobody", and keeps giving that same answer for 15 minutes.
+   */
+  quietMs: 5 * 60 * 1000,
   /** Resend's news about who got it can be 15 minutes old. */
   settleMs: 30 * 60 * 1000,
   /** A send this old that didn't finish lost its worker. */

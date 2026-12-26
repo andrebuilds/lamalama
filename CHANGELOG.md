@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Exports of real videos ran the worker out of memory and failed. A render now uses at most 2 browser tabs, a 512 MB cache of decoded frames and 4 encoder threads, instead of defaults that grow with the host's CPUs and memory.
 - Exports are tagged with the standard HD colours (BT.709); the colour matrix was left out, which players had to guess.
 - An export of a video nobody named is called after the product ("Acme video"), not "Untitled video".
+- Admin → Newsletter waits 5 minutes after a send before asking Resend who got it. Asked right away, Resend answered "nobody" and repeated it for 15 minutes, so delivered emails stayed "On its way".
 
 ### Security
 

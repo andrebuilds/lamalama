@@ -335,6 +335,22 @@ describe.runIf(hasDatabase)("sending a newsletter", () => {
     await expect(sending.retryNewsletter(tag)).rejects.toThrow("already got it")
   })
 
+  it("waits a few minutes before asking Resend who got it", async () => {
+    await sending.startNewsletter(tag, false)
+    await runJob()
+    const [first] = fake.state.broadcasts.values()
+    first!.events.delivered = [address("ada"), address("bob")]
+
+    // Too soon: it doesn't ask, so Resend has no early answer to repeat.
+    await sending.refreshDeliveries(tag)
+    expect((await newsletter()).checkedAt).toBeNull()
+    expect(await deliveries()).toEqual({ ada: "PENDING", bob: "PENDING" })
+
+    await anHourLater()
+    await sending.refreshDeliveries(tag)
+    expect(await deliveries()).toEqual({ ada: "DELIVERED", bob: "DELIVERED" })
+  })
+
   it("respects people who left through the link in a newsletter", async () => {
     await sending.startNewsletter(tag, false)
     await runJob()
