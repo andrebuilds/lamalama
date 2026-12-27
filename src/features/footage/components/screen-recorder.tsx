@@ -6,12 +6,16 @@ import {
   MicIcon,
   MicOffIcon,
   MonitorIcon,
+  PauseIcon,
+  PlayIcon,
   SquareIcon,
+  VideoOffIcon,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 
+import { cn } from "@/shared/lib/utils"
 import { Button } from "@/shared/ui/button"
 import {
   Dialog,
@@ -39,25 +43,48 @@ import {
   recordingName,
 } from "../lib/recorder"
 import type { RecordingInfo } from "../lib/recording"
+import { recordingClock } from "../lib/recording-clock"
 import { sendFootage } from "../lib/send-footage"
 import { footageLimits } from "../schema"
-import { MicLevel, MicrophoneField } from "./microphone-field"
-import { useMicrophone, type Microphone } from "./use-microphone"
+import {
+  CameraField,
+  CameraPreview,
+  MicLevel,
+  MicrophoneField,
+} from "./device-fields"
+import { ReviewPlayer } from "./review-player"
+import {
+  useCamera,
+  useMicrophone,
+  type Camera,
+  type Microphone,
+} from "./use-recording-device"
 
 type Stage =
   | { name: "intro" }
   | { name: "countdown"; seconds: number }
   | { name: "recording" }
-  | { name: "review"; blob: Blob; url: string; durationMs: number }
+  | {
+      name: "review"
+      blob: Blob
+      url: string
+      camera: { blob: Blob; url: string } | null
+      durationMs: number
+    }
   | { name: "uploading"; progress: number }
 
 const noSubscribe = () => () => {}
+
+/** Plenty for a face a few hundred pixels wide. */
+const cameraBitsPerSecond = 2_500_000
 
 /**
  * Guided screen recording: tips → pick a screen → 3-2-1 → record with
  * "Mark moment" (floating over other apps in Chrome/Edge) → preview → upload
  * through the same path as file uploads. The voice, if the microphone is on,
- * is recorded into the video; what the computer plays is not.
+ * is recorded into the video; what the computer plays is not. The camera, if
+ * it's on, is a second file: the editor draws it over the video, where it can
+ * still be moved or hidden.
  */
 export function ScreenRecorder({
   kitId,
@@ -83,19 +110,26 @@ export function ScreenRecorder({
   const [elapsedMs, setElapsedMs] = useState(0)
   const [marks, setMarks] = useState<number[]>([])
   const [name, setName] = useState("")
+  const [paused, setPaused] = useState(false)
+  const [surface, setSurface] = useState<RecordingInfo["surface"]>("unknown")
   const [pipWindow, setPipWindow] = useState<Window | null>(null)
 
   // Open only while it's needed: from the dialog to the end of the take.
-  const mic = useMicrophone(
-    open &&
+  const when = {
+    enabled:
+      open &&
       (stage.name === "intro" ||
         stage.name === "countdown" ||
-        stage.name === "recording")
-  )
+        stage.name === "recording"),
+    locked: stage.name !== "intro",
+  }
+  const mic = useMicrophone(when)
+  const camera = useCamera(when)
 
   const stream = useRef<MediaStream | null>(null)
   const recorder = useRef<MediaRecorder | null>(null)
-  const startedAt = useRef(0)
+  const cameraRecorder = useRef<MediaRecorder | null>(null)
+  const [clock] = useState(() => recordingClock())
   const bytes = useRef(0)
   const pipRef = useRef<Window | null>(null)
   // Surface and cursor track, sent with the upload (see lib/recording).
@@ -106,17 +140,12 @@ export function ScreenRecorder({
   useEffect(() => {
     if (stage.name !== "recording") return
     const timer = setInterval(() => {
-      const ms = Date.now() - startedAt.current
+      const ms = clock.elapsed()
       setElapsedMs(ms)
-      if (
-        ms >= maxDurationSeconds * 1000 &&
-        recorder.current?.state === "recording"
-      ) {
-        recorder.current.stop()
-      }
+      if (ms >= maxDurationSeconds * 1000) stopRecording()
     }, 200)
     return () => clearInterval(timer)
-  }, [stage.name, maxDurationSeconds])
+  }, [stage.name, maxDurationSeconds, clock])
 
   // Release the screen and the mini window if the page goes away mid-take.
   useEffect(
@@ -138,6 +167,7 @@ export function ScreenRecorder({
 
   async function chooseScreen() {
     const voice = mic.live?.track
+    const face = camera.live
     let media: MediaStream
     const controller = newCaptureController()
     try {
@@ -154,31 +184,28 @@ export function ScreenRecorder({
     const track = media.getVideoTracks()[0]
     // "Stop sharing" in the browser's own bar ends the recording too.
     track?.addEventListener("ended", stopRecording)
-    // Timed from the start of the recording, not of the countdown.
-    startedAt.current = Number.POSITIVE_INFINITY
-    cursor.current = trackCursor(
-      controller,
-      track,
-      () => Date.now() - startedAt.current
+    // Timed from the start of the recording, not of the countdown, and not
+    // while it's paused (a negative time is ignored).
+    clock.reset()
+    cursor.current = trackCursor(controller, track, () =>
+      clock.running() ? clock.elapsed() : -1
     )
-    recording.current = {
-      version: 1,
-      surface: sharedSurface(track),
-      cursor: [],
-    }
+    const shared = sharedSurface(track)
+    setSurface(shared)
+    recording.current = { version: 1, surface: shared, cursor: [] }
     await openMiniWindow()
     for (const seconds of [3, 2, 1]) {
       setStage({ name: "countdown", seconds })
       await new Promise((resolve) => setTimeout(resolve, 1000))
     }
-    startRecording(media, voice)
+    startRecording(media, voice, face)
   }
 
   async function openMiniWindow() {
     const pip = documentPictureInPicture()
     if (!pip) return
     try {
-      const win = await pip.requestWindow({ width: 280, height: 140 })
+      const win = await pip.requestWindow({ width: 340, height: 140 })
       copyStylesInto(win.document)
       win.addEventListener("pagehide", () => {
         pipRef.current = null
@@ -191,14 +218,10 @@ export function ScreenRecorder({
     }
   }
 
-  function startRecording(media: MediaStream, voice?: MediaStreamTrack) {
-    const type = pickRecordingType({ sound: Boolean(voice) })
+  /** A recorder for `media`, and its file once it stops. */
+  function recorderFor(media: MediaStream, options: MediaRecorderOptions) {
     const chunks: Blob[] = []
-    const rec = new MediaRecorder(
-      voice ? new MediaStream([...media.getVideoTracks(), voice]) : media,
-      type ? { mimeType: type } : undefined
-    )
-    bytes.current = 0
+    const rec = new MediaRecorder(media, options)
     rec.ondataavailable = (event) => {
       if (event.data.size === 0) return
       chunks.push(event.data)
@@ -206,38 +229,95 @@ export function ScreenRecorder({
       // Leave headroom under the size cap.
       if (bytes.current > maxBytes * 0.95) stopRecording()
     }
-    rec.onstop = () => {
-      if (recording.current && cursor.current) {
-        recording.current.cursor = [...cursor.current.samples()]
-      }
-      cleanUp()
-      const blob = new Blob(chunks, {
-        type: rec.mimeType || type || "video/webm",
-      })
-      const durationMs = Date.now() - startedAt.current
-      setStage({
-        name: "review",
-        blob,
-        url: URL.createObjectURL(blob),
-        durationMs,
-      })
-      setName(recordingName())
-      window.focus()
+    const file = new Promise<Blob>((resolve) => {
+      rec.onstop = () =>
+        resolve(
+          new Blob(chunks, {
+            type: rec.mimeType || options.mimeType || "video/webm",
+          })
+        )
+    })
+    return { rec, file }
+  }
+
+  function startRecording(
+    media: MediaStream,
+    voice: MediaStreamTrack | undefined,
+    face: MediaStream | null
+  ) {
+    const typed = (sound: boolean) => {
+      const mimeType = pickRecordingType({ sound })
+      return mimeType ? { mimeType } : {}
     }
-    recorder.current = rec
+    bytes.current = 0
+    const screenTake = recorderFor(
+      voice ? new MediaStream([...media.getVideoTracks(), voice]) : media,
+      typed(Boolean(voice))
+    )
+    // Unplugged during the countdown: nothing to record.
+    const cameraTake = face?.active
+      ? recorderFor(face, {
+          ...typed(false),
+          videoBitsPerSecond: cameraBitsPerSecond,
+        })
+      : null
+    recorder.current = screenTake.rec
+    cameraRecorder.current = cameraTake?.rec ?? null
     setMarks([])
     setElapsedMs(0)
-    startedAt.current = Date.now()
-    rec.start(1000)
+    setPaused(false)
+    clock.start()
+    screenTake.rec.start(1000)
+    cameraTake?.rec.start(1000)
     setStage({ name: "recording" })
+    void finishTake(screenTake.file, cameraTake?.file)
+  }
+
+  /** Once the screen's recording stops: the camera's too, then the review. */
+  async function finishTake(screenFile: Promise<Blob>, face?: Promise<Blob>) {
+    const blob = await screenFile
+    const durationMs = clock.elapsed()
+    if (cameraRecorder.current && cameraRecorder.current.state !== "inactive") {
+      cameraRecorder.current.stop()
+    }
+    const cameraBlob = await face
+    if (recording.current && cursor.current) {
+      recording.current.cursor = [...cursor.current.samples()]
+    }
+    cleanUp()
+    setStage({
+      name: "review",
+      blob,
+      url: URL.createObjectURL(blob),
+      camera: cameraBlob?.size
+        ? { blob: cameraBlob, url: URL.createObjectURL(cameraBlob) }
+        : null,
+      durationMs,
+    })
+    setName(recordingName())
+    window.focus()
   }
 
   function stopRecording() {
-    if (recorder.current?.state === "recording") recorder.current.stop()
+    if (recorder.current && recorder.current.state !== "inactive") {
+      recorder.current.stop()
+    }
+  }
+
+  function togglePause() {
+    const next = !paused
+    // Both files leave out the same stretch, so they stay in step.
+    for (const rec of [recorder.current, cameraRecorder.current]) {
+      if (next && rec?.state === "recording") rec.pause()
+      if (!next && rec?.state === "paused") rec.resume()
+    }
+    if (next) clock.pause()
+    else clock.resume()
+    setPaused(next)
   }
 
   function markMoment() {
-    const atMs = Date.now() - startedAt.current
+    const atMs = clock.elapsed()
     setMarks((current) =>
       current.length < footageLimits.recordedMarks
         ? [...current, atMs]
@@ -245,27 +325,37 @@ export function ScreenRecorder({
     )
   }
 
+  function forgetTake() {
+    if (stage.name !== "review") return
+    URL.revokeObjectURL(stage.url)
+    if (stage.camera) URL.revokeObjectURL(stage.camera.url)
+  }
+
   function reset() {
-    if (stage.name === "review") URL.revokeObjectURL(stage.url)
+    forgetTake()
     cleanUp()
     setStage({ name: "intro" })
   }
 
   async function upload() {
     if (stage.name !== "review") return
-    const { blob, url } = stage
+    const { blob } = stage
     setStage({ name: "uploading", progress: 0 })
     const sent = await sendFootage({
       kitId,
       file: blob,
       contentType: videoTypeOf(blob),
+      camera: stage.camera && {
+        file: stage.camera.blob,
+        contentType: videoTypeOf(stage.camera.blob),
+      },
       name: name || recordingName(),
       source: "RECORDING",
       recordedMarksMs: marks,
       recording: recording.current ?? undefined,
       onProgress: (progress) => setStage({ name: "uploading", progress }),
     })
-    URL.revokeObjectURL(url)
+    forgetTake()
     if ("error" in sent) {
       toast.add({ type: "error", title: sent.error })
       setStage({ name: "intro" })
@@ -277,6 +367,13 @@ export function ScreenRecorder({
       title: "Recording uploaded",
       description: "We’re converting it and finding key moments.",
     })
+    if (sent.cameraLost) {
+      toast.add({
+        type: "error",
+        title: "Your camera didn’t upload",
+        description: "The recording has your screen and voice only.",
+      })
+    }
     setOpen(false)
     setStage({ name: "intro" })
     router.refresh()
@@ -288,8 +385,13 @@ export function ScreenRecorder({
       elapsedMs={elapsedMs}
       marks={marks.length}
       onMark={markMoment}
+      paused={paused}
+      onPause={togglePause}
       onStop={stopRecording}
       mic={mic}
+      camera={camera}
+      // With the whole screen shared, the preview would be in the video too.
+      showCamera={surface === "browser" || surface === "window"}
     />
   )
 
@@ -323,7 +425,7 @@ export function ScreenRecorder({
               {stage.name === "review"
                 ? "Check your recording, then upload it."
                 : stage.name === "intro"
-                  ? `Up to ${formatMinutes(maxDurationSeconds)}. Turn on the microphone to talk over it.`
+                  ? `Up to ${formatMinutes(maxDurationSeconds)}. Talk over it, and show your face if you like.`
                   : `Up to ${formatMinutes(maxDurationSeconds)}.`}
             </DialogDescription>
           </DialogHeader>
@@ -340,6 +442,7 @@ export function ScreenRecorder({
                 </li>
               </ul>
               <MicrophoneField mic={mic} />
+              <CameraField camera={camera} />
             </div>
           )}
 
@@ -366,11 +469,9 @@ export function ScreenRecorder({
 
           {stage.name === "review" && (
             <div className="flex flex-col gap-4">
-              <video
-                src={stage.url}
-                controls
-                playsInline
-                className="max-h-64 w-full rounded-md bg-projector"
+              <ReviewPlayer
+                screenUrl={stage.url}
+                cameraUrl={stage.camera?.url ?? null}
               />
               <p className="text-sm text-muted-foreground">
                 <span className="font-mono">
@@ -403,7 +504,7 @@ export function ScreenRecorder({
               <Button
                 type="button"
                 onClick={chooseScreen}
-                disabled={mic.status === "asking"}
+                disabled={mic.status === "asking" || camera.status === "asking"}
               >
                 <CircleIcon data-icon="inline-start" />
                 Start recording
@@ -438,58 +539,99 @@ function RecordingControls({
   elapsedMs,
   marks,
   onMark,
+  paused,
+  onPause,
   onStop,
   mic,
+  camera,
+  showCamera,
 }: {
   elapsedMs: number
   marks: number
   onMark: () => void
+  paused: boolean
+  onPause: () => void
   onStop: () => void
   mic: Microphone
+  camera: Camera
+  showCamera: boolean
 }) {
+  const lost = [
+    mic.status === "lost" && {
+      Icon: MicOffIcon,
+      text: "Microphone disconnected: no voice from here on.",
+    },
+    camera.status === "lost" && {
+      Icon: VideoOffIcon,
+      text: "Camera disconnected: no face from here on.",
+    },
+  ].filter((entry) => entry !== false)
+
   return (
-    <div className="flex w-full flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-sm font-medium">
-          <span
-            aria-hidden
-            className="size-2.5 animate-pulse rounded-full bg-tally motion-reduce:animate-none"
-          />
-          Recording
-        </span>
-        {mic.status === "on" && mic.live && (
-          <span className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground">
-            <MicIcon className="size-4 shrink-0" aria-label="Microphone on" />
-            <MicLevel analyser={mic.live.analyser} />
-          </span>
-        )}
-        <span className="font-mono text-sm" aria-label="Time recorded">
-          {formatDuration(elapsedMs)}
-        </span>
-      </div>
-      {mic.status === "lost" && (
-        <p
-          role="alert"
-          className="flex items-center gap-2 text-xs text-destructive"
-        >
-          <MicOffIcon className="size-4 shrink-0" aria-hidden />
-          Microphone disconnected: no voice from here on.
-        </p>
+    <div className="flex w-full items-center gap-3">
+      {showCamera && camera.status === "on" && camera.live && (
+        <CameraPreview stream={camera.live} className="size-16" />
       )}
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          className="flex-1"
-          onClick={onMark}
-        >
-          <FlagIcon data-icon="inline-start" />
-          Mark moment{marks > 0 ? ` (${marks})` : ""}
-        </Button>
-        <Button type="button" variant="destructive" onClick={onStop}>
-          <SquareIcon data-icon="inline-start" />
-          Stop
-        </Button>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-sm font-medium">
+            <span
+              aria-hidden
+              className={cn(
+                "size-2.5 rounded-full",
+                paused
+                  ? "bg-muted-foreground"
+                  : "animate-pulse bg-tally motion-reduce:animate-none"
+              )}
+            />
+            {paused ? "Paused" : "Recording"}
+          </span>
+          {mic.status === "on" && mic.live && (
+            <span className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground">
+              <MicIcon className="size-4 shrink-0" aria-label="Microphone on" />
+              <MicLevel analyser={mic.live.analyser} />
+            </span>
+          )}
+          <span className="font-mono text-sm" aria-label="Time recorded">
+            {formatDuration(elapsedMs)}
+          </span>
+        </div>
+        {lost.map(({ Icon, text }) => (
+          <p
+            key={text}
+            role="alert"
+            className="flex items-center gap-2 text-xs text-destructive"
+          >
+            <Icon className="size-4 shrink-0" aria-hidden />
+            {text}
+          </p>
+        ))}
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-w-0 flex-1"
+            disabled={paused}
+            onClick={onMark}
+          >
+            <FlagIcon data-icon="inline-start" />
+            Mark moment{marks > 0 ? ` (${marks})` : ""}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={paused ? "Resume recording" : "Pause recording"}
+            title={paused ? "Resume" : "Pause"}
+            onClick={onPause}
+          >
+            {paused ? <PlayIcon /> : <PauseIcon />}
+          </Button>
+          <Button type="button" variant="destructive" onClick={onStop}>
+            <SquareIcon data-icon="inline-start" />
+            Stop
+          </Button>
+        </div>
       </div>
     </div>
   )

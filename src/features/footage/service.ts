@@ -4,7 +4,12 @@ import { db, Prisma } from "@/shared/db"
 import type { Presentation, Shot } from "@/shared/motion"
 import { AppError } from "@/shared/lib/errors"
 
-import { footageFileKey, footageFolder, originalFileName } from "./lib/keys"
+import {
+  footageFileKey,
+  footageFolder,
+  originalCameraFileName,
+  originalFileName,
+} from "./lib/keys"
 import { assertFootageSize } from "./lib/limits"
 import type { FootageAnalysis } from "./lib/analysis"
 import type { MomentInsight } from "./lib/insight"
@@ -32,7 +37,8 @@ export async function createFootageUpload(
       where: { id: input.kitId, workspaceId },
     })
     if (!kit) throw kitNotFound()
-    assertFootageSize(input.sizeBytes)
+    const { camera } = input
+    assertFootageSize(input.sizeBytes + (camera?.sizeBytes ?? 0))
 
     const created = await tx.footage.create({
       data: {
@@ -42,21 +48,22 @@ export async function createFootageUpload(
         source: input.source,
         contentType: input.contentType,
         sizeBytes: input.sizeBytes,
+        cameraSizeBytes: camera?.sizeBytes,
         originalKey: "", // set below, once the id exists
       },
       select: { id: true },
     })
-    const originalKey = footageFileKey(
-      workspaceId,
-      input.kitId,
-      created.id,
-      originalFileName(input.contentType)
-    )
+    const key = (file: Parameters<typeof footageFileKey>[3]) =>
+      footageFileKey(workspaceId, input.kitId, created.id, file)
+    const originalKey = key(originalFileName(input.contentType))
+    const cameraOriginalKey = camera
+      ? key(originalCameraFileName(camera.contentType))
+      : null
     await tx.footage.update({
       where: { id: created.id },
-      data: { originalKey },
+      data: { originalKey, cameraOriginalKey },
     })
-    return { footageId: created.id, originalKey }
+    return { footageId: created.id, originalKey, cameraOriginalKey }
   })
 }
 
@@ -67,24 +74,36 @@ export async function getUploadingFootage(
 ) {
   return db.footage.findFirst({
     where: { id: footageId, workspaceId, status: "UPLOADING" },
-    select: { id: true, originalKey: true, sizeBytes: true },
+    select: {
+      id: true,
+      originalKey: true,
+      sizeBytes: true,
+      cameraOriginalKey: true,
+      cameraSizeBytes: true,
+    },
   })
 }
 
 /**
- * UPLOADING → PROCESSING, saving any moments marked while recording.
+ * UPLOADING → PROCESSING, saving any moments marked while recording. A
+ * webcam that never arrived is forgotten: the recording goes on without it.
  * Returns false if the clip was already past UPLOADING (a repeated call).
  */
 export async function startProcessing(
   workspaceId: string,
   footageId: string,
   recordedMarksMs: number[],
-  recording?: RecordingInfo
+  recording?: RecordingInfo,
+  { hasCamera = false }: { hasCamera?: boolean } = {}
 ) {
   return db.$transaction(async (tx) => {
     const { count } = await tx.footage.updateMany({
       where: { id: footageId, workspaceId, status: "UPLOADING" },
-      data: { status: "PROCESSING", ...(recording && { recording }) },
+      data: {
+        status: "PROCESSING",
+        ...(recording && { recording }),
+        ...(!hasCamera && { cameraOriginalKey: null, cameraSizeBytes: null }),
+      },
     })
     if (count === 0) {
       const exists = await tx.footage.count({
@@ -114,6 +133,7 @@ export async function getFootageForProcessing(footageId: string) {
       brandKitId: true,
       status: true,
       originalKey: true,
+      cameraOriginalKey: true,
     },
   })
 }
@@ -125,6 +145,8 @@ export type ProcessedFootage = {
   thumbnailCount: number
   thumbnailIntervalMs: number
   autoMarkersMs: number[]
+  /** The converted webcam, if the recording has one we could read. */
+  camera: { durationMs: number } | null
 }
 
 /**
@@ -141,7 +163,7 @@ export async function saveProcessedFootage(
       where: { id: footageId },
       select: { workspaceId: true, brandKitId: true },
     })
-    const key = (file: "video.mp4" | "poster.jpg" | "thumbnails.jpg") =>
+    const key = (file: Parameters<typeof footageFileKey>[3]) =>
       footageFileKey(clip.workspaceId, clip.brandKitId, footageId, file)
 
     await tx.footage.update({
@@ -153,6 +175,8 @@ export async function saveProcessedFootage(
         thumbnailsKey: key("thumbnails.jpg"),
         thumbnailCount: result.thumbnailCount,
         thumbnailIntervalMs: result.thumbnailIntervalMs,
+        cameraKey: result.camera && key("camera.mp4"),
+        cameraDurationMs: result.camera?.durationMs ?? null,
         durationMs: result.durationMs,
         width: result.width,
         height: result.height,

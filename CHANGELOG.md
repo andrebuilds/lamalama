@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The worker can send React emails: it renders them in a short-lived child process (`src/worker/render-email.tsx`), because react-dom doesn't render to HTML under the worker's `react-server` condition.
 
 - Voice in screen recordings: a microphone picker in the recorder, off by default and remembered in the browser, with a level bar before and during the take. The voice goes through Web Audio into the recorded file, so unplugging the microphone leaves silence instead of ending the recording. `Permissions-Policy` now allows the microphone on our own pages. Help Center, Privacy Policy and Cookie Policy updated.
+- Webcam in screen recordings: a camera picker with a preview, off by default. The camera is a file of its own (`camera.mp4`, a 540 px square; new nullable columns `cameraOriginalKey`, `cameraSizeBytes`, `cameraKey` and `cameraDurationMs` on `footage`), drawn over the stage in the preview and in exports. The editor's new Webcam tab sets corner, size, shape, mirroring, shrinking with the zoom and hidden stretches (`presentation.webcam`, optional, so existing clips and export fingerprints don't change). A camera that is blocked, unplugged, not uploaded or unreadable never loses the recording.
+- Pause and resume while recording. Marks and the cursor track leave the pause out, as the files do.
+- The recorder names the microphone and camera in use, and refreshes the list when a device is plugged in or out; "Default" follows the computer until the recording starts.
 - Settings → Devices: where you're signed in, with a button to sign out each other device or all of them. A signed-out device can keep its cached session for up to 5 minutes.
 
 ### Changed

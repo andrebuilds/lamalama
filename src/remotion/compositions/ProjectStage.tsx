@@ -27,6 +27,9 @@ export type ProjectStageClip = {
   id: string
   videoUrl: string
   posterUrl?: string | null
+  /** The webcam's file and its length, if the recording has one. */
+  cameraUrl?: string
+  cameraMs?: number
   videoWidth: number
   videoHeight: number
   presentation: Presentation

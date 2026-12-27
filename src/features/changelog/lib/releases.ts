@@ -8,6 +8,7 @@ export type ReleaseIcon =
   | "key-round"
   | "mail-check"
   | "mic"
+  | "webcam"
   | "rocket"
   | "scale"
   | "shield-check"
@@ -36,6 +37,32 @@ export type Release = {
 
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
+  {
+    version: "Webcam",
+    date: "2026-12-27",
+    title: "Show your face",
+    description:
+      "Record your camera together with your screen. Your face sits in a corner of the video, and you can still move it, resize it or hide it afterwards.",
+    icon: "webcam",
+    changes: [
+      {
+        type: "new",
+        text: "Turn on the camera before you record. The new Webcam tab in the editor sets its corner, size and shape, and hides it for as long as you like.",
+      },
+      {
+        type: "new",
+        text: "Your face stays put while the shot zooms in, gets smaller to leave room, and follows your cuts and speed changes.",
+      },
+      {
+        type: "new",
+        text: "Pause a recording and pick it up where you left off.",
+      },
+      {
+        type: "improved",
+        text: "The recorder says which microphone it's using, and switches to your headset when you plug it in.",
+      },
+    ],
+  },
   {
     version: "Voice",
     date: "2026-12-27",

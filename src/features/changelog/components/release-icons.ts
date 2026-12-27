@@ -12,6 +12,7 @@ import {
   UsersIcon,
   Volume2Icon,
   type LucideIcon,
+  VideoIcon,
 } from "lucide-react"
 
 import type { ReleaseIcon } from "../lib/releases"
@@ -24,6 +25,7 @@ export const releaseIcons: Record<ReleaseIcon, LucideIcon> = {
   "key-round": KeyRoundIcon,
   "mail-check": MailCheckIcon,
   mic: MicIcon,
+  webcam: VideoIcon,
   rocket: RocketIcon,
   scale: ScaleIcon,
   "shield-check": ShieldCheckIcon,

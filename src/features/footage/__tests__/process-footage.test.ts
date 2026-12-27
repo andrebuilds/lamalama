@@ -54,7 +54,11 @@ describe.runIf(hasStorage)("processFootage job", () => {
   const attempt = { signal: new AbortController().signal, isLastAttempt: false }
 
   /** Creates a PROCESSING clip whose original is `file`. */
-  async function clipFrom(file: string, contentType = "video/mp4") {
+  async function clipFrom(
+    file: string,
+    contentType = "video/mp4",
+    cameraFile?: string
+  ) {
     const workspace = await db.workspace.create({ data: { name: "T" } })
     workspaceIds.push(workspace.id)
     const kit = await db.brandKit.create({
@@ -64,19 +68,25 @@ describe.runIf(hasStorage)("processFootage job", () => {
         url: "https://acme.app/",
       },
     })
-    const { footageId, originalKey } = await service.createFootageUpload(
-      workspace.id,
-      {
+    const { footageId, originalKey, cameraOriginalKey } =
+      await service.createFootageUpload(workspace.id, {
         kitId: kit.id,
         name: "Demo",
         sizeBytes: 1,
         contentType: "video/mp4",
         source: "UPLOAD",
-      }
-    )
+        ...(cameraFile && {
+          camera: { sizeBytes: 1, contentType: "video/webm" as const },
+        }),
+      })
     folders.push(originalKey.slice(0, originalKey.lastIndexOf("/") + 1))
     await storage.uploadFromFile(originalKey, file, contentType)
-    await service.startProcessing(workspace.id, footageId, [1000])
+    if (cameraFile && cameraOriginalKey) {
+      await storage.uploadFromFile(cameraOriginalKey, cameraFile, "video/webm")
+    }
+    await service.startProcessing(workspace.id, footageId, [1000], undefined, {
+      hasCamera: Boolean(cameraFile),
+    })
     return footageId
   }
 
@@ -182,6 +192,52 @@ describe.runIf(hasStorage)("processFootage job", () => {
     })
     expect(clip.status).toBe("READY")
     expect(clip.durationMs).toBeGreaterThan(2900)
+  })
+
+  it("makes a square from the webcam, no longer than the clip", async () => {
+    const make = async (name: string, seconds: number, size: string) => {
+      const file = join(dir, name)
+      const source = `testsrc=duration=${seconds}:size=${size}:rate=30`
+      await media.runFfmpeg(["-f", "lavfi", "-i", source, file], {
+        timeoutMs: 60_000,
+      })
+      return file
+    }
+    const screen = await make("screen.mp4", 3, "640x400")
+    const camera = await make("camera.webm", 4, "640x360")
+    const footageId = await clipFrom(screen, "video/mp4", camera)
+
+    await processFootage({ footageId }, attempt)
+
+    const clip = await db.footage.findUniqueOrThrow({
+      where: { id: footageId },
+    })
+    expect(clip.status).toBe("READY")
+    expect(clip.cameraDurationMs).toBeLessThanOrEqual(clip.durationMs!)
+    const out = join(dir, "camera-out.mp4")
+    await storage.downloadToFile(clip.cameraKey ?? "", out)
+    expect(await media.probeVideo(out)).toMatchObject({
+      width: 540,
+      height: 540,
+      hasAudio: false,
+    })
+  })
+
+  it("keeps the clip when the webcam's file can't be read", async () => {
+    const screen = join(dir, "good.mp4")
+    await media.runFfmpeg(
+      ["-f", "lavfi", "-i", "testsrc=duration=2:size=640x400:rate=30", screen],
+      { timeoutMs: 60_000 }
+    )
+    const camera = join(dir, "broken.webm")
+    await writeFile(camera, "not a video")
+    const footageId = await clipFrom(screen, "video/mp4", camera)
+
+    await processFootage({ footageId }, attempt)
+
+    expect(
+      await db.footage.findUniqueOrThrow({ where: { id: footageId } })
+    ).toMatchObject({ status: "READY", cameraKey: null })
   })
 
   it("fails a file that isn't a video, without retrying", async () => {

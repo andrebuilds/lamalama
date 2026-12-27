@@ -119,6 +119,63 @@ describe.runIf(hasDatabase)("footage actions", () => {
     })
   })
 
+  describe("with a webcam", () => {
+    const camera = { sizeBytes: 500, contentType: "video/webm;codecs=vp9" }
+
+    /** What storage holds once the uploads are joined. */
+    const arrives = (cameraBytes: number) =>
+      fileSize.mockImplementation(async (key: string) =>
+        key.includes("camera") ? cameraBytes : 1_000
+      )
+
+    async function withCamera() {
+      const result = await request({ source: "RECORDING", camera })
+      if (!result.ok) throw new Error(result.error.message)
+      return result.data
+    }
+
+    it("opens a second upload, next to the recording", async () => {
+      const { footageId, cameraUpload } = await withCamera()
+      expect(cameraUpload).toMatchObject({ uploadId: "upload-1" })
+      const clip = await db.footage.findUniqueOrThrow({
+        where: { id: footageId },
+      })
+      expect(clip.cameraOriginalKey).toBe(
+        clip.originalKey.replace("original.mp4", "camera-original.webm")
+      )
+      expect(startMultipartUpload).toHaveBeenCalledWith(
+        clip.cameraOriginalKey,
+        expect.objectContaining({ sizeBytes: 500, contentType: "video/webm" })
+      )
+    })
+
+    it("keeps it when both files arrive whole", async () => {
+      const { footageId } = await withCamera()
+      arrives(500)
+      expect(
+        await complete(footageId, { cameraUploadId: "camera-1" })
+      ).toMatchObject({ ok: true })
+      expect(
+        await db.footage.findUniqueOrThrow({ where: { id: footageId } })
+      ).toMatchObject({
+        status: "PROCESSING",
+        cameraOriginalKey: expect.stringContaining("camera-original"),
+      })
+    })
+
+    it.each([
+      ["never sent", {}, 500],
+      ["cut short", { cameraUploadId: "camera-1" }, 499],
+    ])("keeps the recording when it's %s", async (_why, extra, size) => {
+      const { footageId } = await withCamera()
+      arrives(size)
+      expect(await complete(footageId, extra)).toMatchObject({ ok: true })
+      expect(
+        await db.footage.findUniqueOrThrow({ where: { id: footageId } })
+      ).toMatchObject({ status: "PROCESSING", cameraOriginalKey: null })
+    })
+  })
+
   it("explains a wrong file type", async () => {
     expect(await request({ contentType: "image/gif" })).toMatchObject({
       ok: false,

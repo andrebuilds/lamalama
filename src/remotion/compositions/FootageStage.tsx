@@ -11,6 +11,7 @@ import {
   backgroundStyle,
   cameraSpeed,
   cameraStyle,
+  defaultWebcam,
   depthOfFieldLayers,
   flatPose,
   frameGeometry,
@@ -48,6 +49,7 @@ import {
   textColors,
   type StageFonts,
 } from "../components/TextLayer"
+import { WebcamBubble } from "../components/WebcamBubble"
 
 /** Frames per second of the stage (footage is converted to 30fps). */
 export const stageFps = 30
@@ -96,6 +98,9 @@ export type FootageStageProps = {
   /** The brand kit's fonts for text, and accent colours (best first). */
   fonts?: StageFonts
   accents?: string[]
+  /** The webcam's file and its length, if the recording has one. */
+  cameraUrl?: string | null
+  cameraMs?: number
   /** For logo reveals and end cards. */
   logoUrl?: string | null
   brandName?: string
@@ -141,6 +146,8 @@ export function FootageStage({
   volume = 1,
   fonts = defaultStageFonts,
   accents = [],
+  cameraUrl = null,
+  cameraMs = durationMs,
   logoUrl = null,
   brandName = "",
   siteLabel = "",
@@ -415,6 +422,27 @@ export function FootageStage({
       </AbsoluteFill>
       {!flat && (
         <>
+          {cameraUrl && (
+            // Glides with the video into its half of a split screen.
+            <AbsoluteFill style={{ transform: layoutMove }}>
+              <WebcamBubble
+                url={cameraUrl}
+                cameraMs={cameraMs}
+                webcam={presentation.webcam ?? defaultWebcam}
+                edit={edit}
+                durationMs={durationMs}
+                parts={playerParts}
+                adMs={timeMs}
+                fps={fps}
+                zoom={pose.zoom}
+                width={width}
+                height={height}
+                preview={preview}
+                playing={playing}
+                onVideoError={onVideoError}
+              />
+            </AbsoluteFill>
+          )}
           <StageGraphics
             items={stageItems}
             {...stageBrand}

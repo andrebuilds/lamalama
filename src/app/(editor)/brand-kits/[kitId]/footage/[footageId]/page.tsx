@@ -110,6 +110,7 @@ export default async function FootageEditorPage({
           videoUrl={media.videoUrl}
           posterUrl={media.posterUrl}
           thumbnailsUrl={media.thumbnailsUrl}
+          cameraUrl={media.cameraUrl}
           initialPresentation={presentationFor(clip.presentation, colors)}
           brandColors={brandColors}
           readOnly={!canEdit}

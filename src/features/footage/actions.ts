@@ -69,6 +69,8 @@ export type FootageUpload = {
   footageId: string
   /** Signed PUTs to storage, one per slice of the file (see uploadToStorage). */
   upload: MultipartUpload
+  /** The same for the webcam's file, when the recording has one. */
+  cameraUpload: MultipartUpload | null
 }
 
 /**
@@ -90,20 +92,27 @@ export async function requestFootageUpload(
       windowSeconds: 24 * 60 * 60,
       message: `You’ve added ${userLimits.clipUploadsPerDay} clips today. Try again tomorrow.`,
     })
-    const { footageId, originalKey } = await service.createFootageUpload(
-      workspace.id,
-      parsed.data
-    )
+    const { footageId, originalKey, cameraOriginalKey } =
+      await service.createFootageUpload(workspace.id, parsed.data)
     // Two hours: a 1 GB clip on a slow 2 Mbit/s uplink still makes it, and
     // it's done well before the stale-upload sweep (3 hours) gives up on it.
+    const expiresInSeconds = 2 * 60 * 60
     const upload = await startMultipartUpload(originalKey, {
       sizeBytes: parsed.data.sizeBytes,
       contentType: parsed.data.contentType,
-      expiresInSeconds: 2 * 60 * 60,
+      expiresInSeconds,
     })
+    const { camera } = parsed.data
+    const cameraUpload =
+      camera && cameraOriginalKey
+        ? await startMultipartUpload(cameraOriginalKey, {
+            ...camera,
+            expiresInSeconds,
+          })
+        : null
 
     refreshFootage(parsed.data.kitId)
-    return ok({ footageId, upload })
+    return ok({ footageId, upload, cameraUpload })
   } catch (error) {
     unstable_rethrow(error)
     return err(toResultError(error))
@@ -120,7 +129,8 @@ export async function completeFootageUpload(
   try {
     const parsed = completeUploadSchema.safeParse(input)
     if (!parsed.success) throw invalid(parsed.error, "Check the upload.")
-    const { footageId, uploadId, recordedMarksMs, recording } = parsed.data
+    const { footageId, uploadId, cameraUploadId, recordedMarksMs, recording } =
+      parsed.data
 
     const { workspace } = await requireWorkspaceAccess("footage:upload")
     const clip = await service.getUploadingFootage(workspace.id, footageId)
@@ -135,12 +145,16 @@ export async function completeFootageUpload(
         throw new AppError("VALIDATION", message)
       }
     }
+    const hasCamera = clip
+      ? await joinCameraUpload(clip, cameraUploadId)
+      : undefined
     // A repeated call (clip already processing) is fine: nothing to do.
     const started = await service.startProcessing(
       workspace.id,
       footageId,
       recordedMarksMs,
-      recording
+      recording,
+      { hasCamera }
     )
     if (started) {
       await enqueue(
@@ -155,6 +169,29 @@ export async function completeFootageUpload(
   } catch (error) {
     unstable_rethrow(error)
     return err(toResultError(error))
+  }
+}
+
+/**
+ * Joins the webcam's upload. False if it didn't arrive whole: the
+ * recording is worth keeping without it.
+ */
+async function joinCameraUpload(
+  clip: NonNullable<Awaited<ReturnType<typeof service.getUploadingFootage>>>,
+  uploadId: string | undefined
+) {
+  const { cameraOriginalKey: key, cameraSizeBytes: sizeBytes } = clip
+  if (!key || !sizeBytes || !uploadId) return false
+  try {
+    await completeMultipartUpload(key, uploadId, sizeBytes)
+    return (await fileSize(key)) === sizeBytes
+  } catch (error) {
+    console.warn(
+      "[footage] webcam upload of %s not joined",
+      logValue(clip.id),
+      error
+    )
+    return false
   }
 }
 
@@ -466,6 +503,7 @@ export async function freshFootageLinks(footageId: unknown): Promise<
     videoUrl: string | null
     posterUrl: string | null
     thumbnailsUrl: string | null
+    cameraUrl: string | null
   }>
 > {
   try {

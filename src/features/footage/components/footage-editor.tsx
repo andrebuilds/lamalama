@@ -2,6 +2,7 @@
 
 import {
   ApertureIcon,
+  CircleUserRoundIcon,
   ArrowLeftIcon,
   FlagIcon,
   FilmIcon,
@@ -106,6 +107,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog"
 import { GraphicsPanel } from "./graphics-panel"
 import { LensPanel } from "./lens-panel"
 import { TextPanel, type TextPreset } from "./text-panel"
+import { WebcamPanel } from "./webcam-panel"
 import { DeleteClipButton } from "./delete-clip-button"
 import { FullscreenControls } from "./fullscreen-controls"
 import {
@@ -163,6 +165,7 @@ type Tool =
   | "text"
   | "graphics"
   | "lens"
+  | "webcam"
   | "style"
   | "ai"
   | "moments"
@@ -180,6 +183,12 @@ const tools: { id: Tool; label: string; icon: React.ComponentType }[] = [
   { id: "lens", label: "Lens", icon: ApertureIcon },
   { id: "style", label: "Style", icon: PaletteIcon },
 ]
+/** Only for recordings made with one, after the camera's moves. */
+const webcamTool = {
+  id: "webcam" as const,
+  label: "Webcam",
+  icon: CircleUserRoundIcon,
+}
 
 function subscribeReducedMotion(onChange: () => void) {
   const query = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -209,6 +218,7 @@ type Links = {
   videoUrl: string
   posterUrl: string | null
   thumbnailsUrl: string | null
+  cameraUrl: string | null
 }
 
 /** Refresh a little before the hour-long signatures run out. */
@@ -275,6 +285,7 @@ export function FootageEditor({
   videoUrl,
   posterUrl,
   thumbnailsUrl,
+  cameraUrl,
   initialPresentation,
   brandColors,
   readOnly,
@@ -292,6 +303,7 @@ export function FootageEditor({
   videoUrl: string
   posterUrl: string | null
   thumbnailsUrl: string | null
+  cameraUrl: string | null
   initialPresentation: Presentation
   brandColors: string[]
   readOnly: boolean
@@ -324,6 +336,7 @@ export function FootageEditor({
     videoUrl,
     posterUrl,
     thumbnailsUrl,
+    cameraUrl,
   })
   const [currentMs, setCurrentMs] = useState(0)
   // Playback speed for the J/K/L shuttle (negative plays backwards).
@@ -1385,7 +1398,12 @@ export function FootageEditor({
               ref={railRef}
               className="w-full shrink-0 flex-row! justify-start gap-1 overflow-x-auto rounded-none bg-card p-2 lg:h-full! lg:w-20 lg:flex-col! lg:justify-start! lg:self-stretch lg:overflow-x-hidden lg:overflow-y-auto lg:border-r"
             >
-              {tools.map(({ id, label, icon: Icon }) => (
+              {(clip.cameraOriginalKey
+                ? tools.flatMap((entry) =>
+                    entry.id === "shot" ? [entry, webcamTool] : [entry]
+                  )
+                : tools
+              ).map(({ id, label, icon: Icon }) => (
                 <TabsTrigger
                   key={id}
                   value={id}
@@ -1560,6 +1578,25 @@ export function FootageEditor({
                   }
                 />
               </TabsContent>
+              <TabsContent value="webcam">
+                <WebcamPanel
+                  webcam={presentation.webcam}
+                  failed={!links.cameraUrl}
+                  playheadMs={sourceMs}
+                  durationMs={durationMs}
+                  toAdMs={(ms) => toOutputNearest(edit, durationMs, ms)}
+                  onChange={(webcam, control) =>
+                    changePresentation(
+                      { ...presentation, webcam },
+                      `webcam:${control}`
+                    )
+                  }
+                  onSeek={(ms) => {
+                    playerRef.current?.pause()
+                    seek(ms)
+                  }}
+                />
+              </TabsContent>
               <TabsContent value="shot">
                 <ShotPanel
                   moment={selected}
@@ -1656,6 +1693,8 @@ export function FootageEditor({
               playerRef={playerRef}
               videoUrl={links.videoUrl}
               posterUrl={links.posterUrl}
+              cameraUrl={links.cameraUrl}
+              cameraMs={clip.cameraDurationMs ?? undefined}
               presentation={presentation}
               shots={timedShots}
               durationMs={durationMs}

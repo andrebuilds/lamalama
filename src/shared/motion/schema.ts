@@ -4,6 +4,7 @@ import { clipEditSchema } from "./edit"
 import { graphicItemSchema, graphicLimits } from "./graphics"
 import { lensSchema } from "./lens"
 import { textItemSchema, textLimits, textStyleSchema } from "./text"
+import { webcamSchema } from "./webcam"
 
 /**
  * How the screen recording is shown at a moment: rotations in degrees,
@@ -89,6 +90,8 @@ export const presentationSchema = z.object({
   textStyle: textStyleSchema.default({ animation: "word-rise" }),
   texts: z.array(textItemSchema).max(textLimits.items).default([]),
   graphics: z.array(graphicItemSchema).max(graphicLimits.items).default([]),
+  /** The webcam bubble. Left out = the defaults (./webcam). */
+  webcam: webcamSchema.optional(),
   /** Depth of field and progressive blur. */
   lens: lensSchema.default({
     depthOfField: { enabled: false, fStop: 2.8, maxBlur: 0.6 },

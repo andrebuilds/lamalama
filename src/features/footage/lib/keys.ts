@@ -15,7 +15,13 @@ export function footageFileKey(
   workspaceId: string,
   kitId: string,
   footageId: string,
-  file: "video.mp4" | "poster.jpg" | "thumbnails.jpg" | `original.${string}`
+  file:
+    | "video.mp4"
+    | "camera.mp4"
+    | "poster.jpg"
+    | "thumbnails.jpg"
+    | `original.${string}`
+    | `camera-original.${string}`
 ) {
   return workspaceFileKey(
     workspaceId,
@@ -29,4 +35,8 @@ export function footageFileKey(
 
 export function originalFileName(type: FootageType) {
   return `original.${footageTypes[type]}` as const
+}
+
+export function originalCameraFileName(type: FootageType) {
+  return `camera-original.${footageTypes[type]}` as const
 }

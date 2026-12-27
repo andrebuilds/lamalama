@@ -52,9 +52,9 @@ export function PrivacyPolicy() {
       <h3>Your workspaces</h3>
       <ul>
         <li>
-          What you create or upload: screen recordings, with your voice if you
-          turn on the microphone, brand kits, logos, product descriptions, video
-          projects, exported videos and share links.
+          What you create or upload: screen recordings, with your voice and your
+          face if you turn on the microphone and the camera, brand kits, logos,
+          product descriptions, video projects, exported videos and share links.
         </li>
         <li>
           Workspace members and invitations, including the email address of the
@@ -68,9 +68,10 @@ export function PrivacyPolicy() {
       <p>
         Screen recordings can show anything that was on screen, and pick up
         anyone speaking near your microphone, including other people&apos;s
-        personal data. The microphone is off unless you turn it on, and only
-        listens while the recording window is open. Please record only what you
-        are allowed to share (see the <Link href="/terms">Terms</Link>).
+        personal data. The microphone and the camera are off unless you turn
+        them on, and only work while the recording window is open. Please record
+        only what you are allowed to share (see the{" "}
+        <Link href="/terms">Terms</Link>).
       </p>
       <h3>The newsletter</h3>
       <ul>

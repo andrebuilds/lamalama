@@ -67,10 +67,11 @@ export async function withPosterUrls(clips: FootageListItem[]) {
 /** Signed links for everything the clip page shows. */
 export async function clipMediaUrls(clip: FootageDetail) {
   const sign = (key: string | null) => (key ? signedFileUrl(key, 3600) : null)
-  const [videoUrl, posterUrl, thumbnailsUrl] = await Promise.all([
+  const [videoUrl, posterUrl, thumbnailsUrl, cameraUrl] = await Promise.all([
     sign(clip.videoKey),
     sign(clip.posterKey),
     sign(clip.thumbnailsKey),
+    sign(clip.cameraKey),
   ])
-  return { videoUrl, posterUrl, thumbnailsUrl }
+  return { videoUrl, posterUrl, thumbnailsUrl, cameraUrl }
 }
