@@ -7,6 +7,7 @@ export type ReleaseIcon =
   | "cookie"
   | "key-round"
   | "mail-check"
+  | "mic"
   | "rocket"
   | "scale"
   | "shield-check"
@@ -35,6 +36,28 @@ export type Release = {
 
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
+  {
+    version: "Voice",
+    date: "2026-12-27",
+    title: "Talk while you record",
+    description:
+      "Turn on your microphone and explain your app as you show it. Your voice stays in the clip and in the exported video.",
+    icon: "mic",
+    changes: [
+      {
+        type: "new",
+        text: "Pick a microphone before you record. A bar shows it hears you, before and during the recording.",
+      },
+      {
+        type: "new",
+        text: "Settings → Devices lists where you're signed in, and signs out the ones you don't use.",
+      },
+      {
+        type: "improved",
+        text: "The parts where someone talks no longer count as still, so Direct with AI doesn't cut or speed up your words.",
+      },
+    ],
+  },
   {
     version: "Sound",
     newsletter: "sound",

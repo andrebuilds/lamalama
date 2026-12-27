@@ -6,7 +6,8 @@ import { z } from "zod"
  *
  * - Activity: per sample, how much of the screen changed and where (a box
  *   in 0–1 frame coordinates). Drives "aim at the action" and graphics.
- * - Idle: stretches where nothing changes (worth speeding up or cutting).
+ * - Idle: stretches where nothing changes and nobody speaks (worth
+ *   speeding up or cutting).
  * - Scrolls: stretches where the page slides up or down.
  * - Palette: the footage's own colours, for matching backgrounds.
  */
@@ -24,6 +25,8 @@ export const analysisRules = {
   /** Below this share of changed pixels the screen is still. */
   idleEnergy: 0.002,
   minIdleMs: 1500,
+  /** Kept around what's said, so cuts don't clip a word. */
+  speechMarginMs: 200,
   /** Scroll search range, in analysis pixels. */
   maxScrollShift: 12,
   /** A box covering more of the frame than this is a page change. */
@@ -240,6 +243,25 @@ export function summarizeActivity(diffs: FrameDiff[], sampleMs: number) {
     // A single sliding pair is noise more often than a scroll.
     scrolls: scrolls.filter((s) => s.endMs - s.startMs >= 2 * sampleMs),
   }
+}
+
+/**
+ * The still stretches where it's also quiet: someone may be explaining a
+ * screen that doesn't move. `quiet` is null for a clip without sound.
+ */
+export function idleWhenQuiet(
+  idle: FootageAnalysis["idle"],
+  quiet: { startMs: number; endMs: number }[] | null
+): FootageAnalysis["idle"] {
+  if (!quiet) return idle
+  return idle.flatMap((still) =>
+    quiet
+      .map((pause) => ({
+        startMs: Math.max(still.startMs, pause.startMs + R.speechMarginMs),
+        endMs: Math.min(still.endMs, pause.endMs - R.speechMarginMs),
+      }))
+      .filter((range) => range.endMs - range.startMs >= R.minIdleMs)
+  )
 }
 
 // ── Palette ────────────────────────────────────────────────────────────────

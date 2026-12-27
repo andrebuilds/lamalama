@@ -42,7 +42,7 @@ test("the recorder explains what to do before capturing", async ({
 
   const dialog = page.getByRole("dialog", { name: "Record your screen" })
   await expect(
-    dialog.getByText("Up to 10 minutes. No sound is recorded")
+    dialog.getByText("Up to 10 minutes. Turn on the microphone")
   ).toBeVisible()
   await expect(
     dialog.getByText("Open your app in another tab or window first.")

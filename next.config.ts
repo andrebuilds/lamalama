@@ -21,11 +21,12 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   // Send only the origin to other sites, never full URLs.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // Only our own pages may capture the screen (footage recording, M2).
-  // Camera and microphone stay off: recordings have no sound.
+  // Only our own pages may capture the screen and the voice (footage
+  // recording); the browser still asks the person. The camera stays off.
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), display-capture=(self)",
+    value:
+      "camera=(), microphone=(self), geolocation=(), display-capture=(self)",
   },
   // HTTPS only, for a year, once the app runs on HTTPS (not on localhost,
   // where it would stick to every local project).

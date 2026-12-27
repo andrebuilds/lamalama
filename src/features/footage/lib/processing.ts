@@ -165,6 +165,36 @@ export function sceneDetectArgs(input: string) {
 
 // ── Analysis (§7.4b) ───────────────────────────────────────────────────────
 
+/**
+ * Prints where nobody speaks. Under -35 dB is a microphone's own hiss;
+ * pauses under 0.7s are part of a sentence.
+ */
+export function silenceArgs(input: string) {
+  return [
+    "-i",
+    input,
+    "-vn",
+    "-af",
+    "silencedetect=noise=-35dB:duration=0.7",
+    "-f",
+    "null",
+    "-",
+  ]
+}
+
+/** Reads silencedetect's output. The last silence may never "end". */
+export function parseSilenceLog(log: string, durationMs: number) {
+  const silences: { startMs: number; endMs: number }[] = []
+  for (const [, edge, seconds] of log.matchAll(
+    /silence_(start|end): (-?[\d.]+)/g
+  )) {
+    const atMs = Math.max(0, Math.round(Number(seconds) * 1000))
+    if (edge === "start") silences.push({ startMs: atMs, endMs: durationMs })
+    else if (silences.length > 0) silences.at(-1)!.endMs = atMs
+  }
+  return silences
+}
+
 /** Raw frames for analysis: `fps` a second, `size`, gray or RGB bytes. */
 export function analysisFramesArgs(
   input: string,

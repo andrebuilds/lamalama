@@ -42,6 +42,8 @@ export const test = base.extend<{
    * its audit log entries are deleted after the test.
    */
   adminUser: TestUser
+  /** The signed-in user is also signed in with Firefox on Linux. */
+  secondDevice: void
   /** Console errors and warnings seen during the test. */
   consoleProblems: string[]
 }>({
@@ -100,6 +102,24 @@ export const test = base.extend<{
       signedInUser.id,
     ])
     await db.end()
+  },
+
+  secondDevice: async ({ signedInUser }, use) => {
+    const db = connect()
+    await db.connect()
+    // Deleted with the user.
+    await db.query(
+      `insert into sessions (id, token, "expiresAt", "userId", "updatedAt", "userAgent")
+       values ($1, $2, now() + interval '1 hour', $3, now(), $4)`,
+      [
+        randomUUID(),
+        randomBytes(24).toString("base64url"),
+        signedInUser.id,
+        "Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0",
+      ]
+    )
+    await db.end()
+    await use()
   },
 
   consoleProblems: async ({ page }, use) => {

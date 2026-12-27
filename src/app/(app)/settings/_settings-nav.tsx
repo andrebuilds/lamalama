@@ -1,6 +1,12 @@
 "use client"
 
-import { BuildingIcon, KeyIcon, MailIcon, UserIcon } from "lucide-react"
+import {
+  BuildingIcon,
+  KeyIcon,
+  LaptopIcon,
+  MailIcon,
+  UserIcon,
+} from "lucide-react"
 import Link, { useLinkStatus } from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -12,6 +18,7 @@ const tabs = [
   { href: "/settings/workspace", label: "Workspace", icon: BuildingIcon },
   { href: "/settings/api-key", label: "API key", icon: KeyIcon },
   { href: "/settings/emails", label: "Emails", icon: MailIcon },
+  { href: "/settings/devices", label: "Devices", icon: LaptopIcon },
 ]
 
 /**
@@ -23,11 +30,12 @@ export function SettingsNav() {
 
   return (
     <Tabs value={pathname}>
-      <TabsList aria-label="Settings">
+      <TabsList aria-label="Settings" className="max-sm:w-full">
         {tabs.map((tab) => (
           <TabsTrigger
             key={tab.href}
             value={tab.href}
+            className="max-sm:px-1"
             nativeButton={false}
             render={<Link href={tab.href} />}
           >
@@ -42,7 +50,7 @@ export function SettingsNav() {
 
 // Icon becomes a spinner while the tab's page loads;
 // same size, so the tab doesn't change width. Phones show the labels only:
-// with icons, four tabs are wider than a 375px screen.
+// with icons, the tabs are wider than a 375px screen.
 function TabIcon({
   icon: Icon,
 }: {

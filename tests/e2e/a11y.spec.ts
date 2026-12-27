@@ -31,6 +31,7 @@ test.describe("signed in", () => {
     "/brand-kits",
     "/settings/profile",
     "/settings/emails",
+    "/settings/devices",
     "/settings/workspace",
   ]) {
     test(`no accessibility violations on ${path}`, async ({

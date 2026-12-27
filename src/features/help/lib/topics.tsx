@@ -140,8 +140,21 @@ export const helpTopics: HelpTopic[] = [
             Open <strong>Footage</strong> in the sidebar and start a recording.
             If you have more than one brand kit, pick the one the clip belongs
             to. Your browser asks which screen, window or tab to share. Stop
-            when you&apos;re done and the recording uploads on its own.
-            Recording needs a desktop browser.
+            when you&apos;re done, check the recording and upload it. Recording
+            needs a desktop browser.
+          </p>
+        ),
+      },
+      {
+        question: "Can I talk while I record?",
+        answer: (
+          <p>
+            Yes. Before you start, pick your <strong>Microphone</strong> and
+            allow it when your browser asks; the bar moves when it hears you.
+            Your voice becomes part of the clip, in the editor and in the
+            export. The parts where you talk are never treated as still, even if
+            nothing moves on screen. What your computer plays isn&apos;t
+            recorded.
           </p>
         ),
       },
@@ -165,9 +178,8 @@ export const helpTopics: HelpTopic[] = [
             analysed to find its key moments: where something happens on screen.
             You can keep working while that runs; the clip shows its progress
             and opens when it&apos;s ready. With an AI key, each key moment also
-            gets a short description of what&apos;s on screen. A video you
-            upload keeps its sound, in the editor and in the export; recordings
-            made in LamaLama have none.
+            gets a short description of what&apos;s on screen. Your clip keeps
+            its sound, in the editor and in the export.
           </p>
         ),
       },
@@ -443,6 +455,16 @@ export const helpTopics: HelpTopic[] = [
             Open <strong>Settings → Profile</strong> from the user menu at the
             bottom of the sidebar. There you can also pick your llama mascot:
             Director, DJ, Artist, Explorer, Coder, Astronaut or Rockstar.
+          </p>
+        ),
+      },
+      {
+        question: "Where am I signed in?",
+        answer: (
+          <p>
+            <strong>Settings → Devices</strong> lists every browser signed in to
+            your account. Sign out the ones you don&apos;t use or don&apos;t
+            recognise; they lose access within 5 minutes.
           </p>
         ),
       },
