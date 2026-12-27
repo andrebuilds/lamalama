@@ -1805,7 +1805,7 @@ export function FootageEditor({
                   aria-hidden
                   className="size-3 rounded-sm border bg-[repeating-linear-gradient(135deg,var(--muted-foreground)_0_2px,transparent_2px_5px)]"
                 />
-                Nothing changes on screen ({(idleMs / 1000).toFixed(1)} s)
+                Nothing happens ({(idleMs / 1000).toFixed(1)} s)
               </span>
             )}
             {!readOnly && (

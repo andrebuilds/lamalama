@@ -3,18 +3,29 @@
 import { recordingLimits, type RecordingInfo } from "./recording"
 
 /** Best recording format this browser supports (MP4 first: no conversion
- *  surprises in Safari; Chrome/Edge 126+ support it too), or "" for default. */
+ *  surprises in Safari; Chrome/Edge 126+ support it too), or "" for default.
+ *  With sound it names a sound format too: AAC, or Opus where there's none. */
 export function pickRecordingType(
+  { sound }: { sound: boolean },
   isSupported: (type: string) => boolean = (type) =>
     typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(type)
 ) {
-  const candidates = [
-    "video/mp4;codecs=avc1",
-    "video/mp4",
-    "video/webm;codecs=vp9",
-    "video/webm;codecs=vp8",
-    "video/webm",
-  ]
+  const candidates = sound
+    ? [
+        "video/mp4;codecs=avc1,mp4a.40.2",
+        "video/mp4;codecs=avc1,opus",
+        "video/mp4",
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
+        "video/webm",
+      ]
+    : [
+        "video/mp4;codecs=avc1",
+        "video/mp4",
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm",
+      ]
   return candidates.find(isSupported) ?? ""
 }
 

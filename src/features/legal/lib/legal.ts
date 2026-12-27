@@ -5,7 +5,7 @@ import { site } from "@/shared/config/site"
  * a provider or a new kind of data, update this file and `updated`.
  */
 export const legal = {
-  updated: "26 December 2026",
+  updated: "27 December 2026",
   controller: site.author.name,
   country: "Italy",
   email: "legal@lamalama.video",
@@ -57,6 +57,11 @@ export const localStorageItems = [
   {
     name: "lamalama:timeline-height",
     purpose: "The height you dragged the editor timeline to.",
+  },
+  {
+    name: "lamalama:microphone",
+    purpose:
+      "The microphone you picked for screen recordings. Set only while one is on.",
   },
   { name: cookieNoticeKey, purpose: "That you dismissed the cookie notice." },
 ] as const

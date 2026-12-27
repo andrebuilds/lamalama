@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Newsletters: a changelog entry with a `newsletter` id goes out by itself, once, when the worker starts after the deploy (never an entry older than a week). Sent as a Resend broadcast, which has its own quota; needs a Resend API key with full access. The new Admin → Newsletter tab shows the email, who got it (asked to Resend when the page is opened, no polling), sends or tries again only for who it missed, sends a test to yourself, and lists the subscribers with a button to remove them. Tables `newsletters`, `newsletter_sends`, `newsletter_recipients`.
 - The worker can send React emails: it renders them in a short-lived child process (`src/worker/render-email.tsx`), because react-dom doesn't render to HTML under the worker's `react-server` condition.
 
+- Voice in screen recordings: a microphone picker in the recorder, off by default and remembered in the browser, with a level bar before and during the take. The voice goes through Web Audio into the recorded file, so unplugging the microphone leaves silence instead of ending the recording. `Permissions-Policy` now allows the microphone on our own pages. Help Center, Privacy Policy and Cookie Policy updated.
+- Settings → Devices: where you're signed in, with a button to sign out each other device or all of them. A signed-out device can keep its cached session for up to 5 minutes.
+
 ### Changed
 
 - A line separates Admin from the other sidebar items.
@@ -21,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Stretches where someone talks over a screen that doesn't move no longer count as still, so "Direct with AI" and "Still stretches" don't cut or speed up the voice. Clips analysed before this keep their old result.
 - Clips keep their sound: it was dropped on upload and again on export. The editor's preview and exports play it, faded over transitions. Clips uploaded before this have to be uploaded again.
 - Exports of real videos ran the worker out of memory and failed. A render now uses at most 2 browser tabs, a 512 MB cache of decoded frames and 4 encoder threads, instead of defaults that grow with the host's CPUs and memory.
 - Exports are tagged with the standard HD colours (BT.709); the colour matrix was left out, which players had to guess.

@@ -1,6 +1,13 @@
 "use client"
 
-import { CircleIcon, FlagIcon, MonitorIcon, SquareIcon } from "lucide-react"
+import {
+  CircleIcon,
+  FlagIcon,
+  MicIcon,
+  MicOffIcon,
+  MonitorIcon,
+  SquareIcon,
+} from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
@@ -34,6 +41,8 @@ import {
 import type { RecordingInfo } from "../lib/recording"
 import { sendFootage } from "../lib/send-footage"
 import { footageLimits } from "../schema"
+import { MicLevel, MicrophoneField } from "./microphone-field"
+import { useMicrophone, type Microphone } from "./use-microphone"
 
 type Stage =
   | { name: "intro" }
@@ -47,7 +56,8 @@ const noSubscribe = () => () => {}
 /**
  * Guided screen recording: tips → pick a screen → 3-2-1 → record with
  * "Mark moment" (floating over other apps in Chrome/Edge) → preview → upload
- * through the same path as file uploads. No microphone: ads get a voiceover.
+ * through the same path as file uploads. The voice, if the microphone is on,
+ * is recorded into the video; what the computer plays is not.
  */
 export function ScreenRecorder({
   kitId,
@@ -74,6 +84,14 @@ export function ScreenRecorder({
   const [marks, setMarks] = useState<number[]>([])
   const [name, setName] = useState("")
   const [pipWindow, setPipWindow] = useState<Window | null>(null)
+
+  // Open only while it's needed: from the dialog to the end of the take.
+  const mic = useMicrophone(
+    open &&
+      (stage.name === "intro" ||
+        stage.name === "countdown" ||
+        stage.name === "recording")
+  )
 
   const stream = useRef<MediaStream | null>(null)
   const recorder = useRef<MediaRecorder | null>(null)
@@ -119,6 +137,7 @@ export function ScreenRecorder({
   }
 
   async function chooseScreen() {
+    const voice = mic.live?.track
     let media: MediaStream
     const controller = newCaptureController()
     try {
@@ -152,7 +171,7 @@ export function ScreenRecorder({
       setStage({ name: "countdown", seconds })
       await new Promise((resolve) => setTimeout(resolve, 1000))
     }
-    startRecording(media)
+    startRecording(media, voice)
   }
 
   async function openMiniWindow() {
@@ -172,10 +191,13 @@ export function ScreenRecorder({
     }
   }
 
-  function startRecording(media: MediaStream) {
-    const type = pickRecordingType()
+  function startRecording(media: MediaStream, voice?: MediaStreamTrack) {
+    const type = pickRecordingType({ sound: Boolean(voice) })
     const chunks: Blob[] = []
-    const rec = new MediaRecorder(media, type ? { mimeType: type } : undefined)
+    const rec = new MediaRecorder(
+      voice ? new MediaStream([...media.getVideoTracks(), voice]) : media,
+      type ? { mimeType: type } : undefined
+    )
     bytes.current = 0
     rec.ondataavailable = (event) => {
       if (event.data.size === 0) return
@@ -267,6 +289,7 @@ export function ScreenRecorder({
       marks={marks.length}
       onMark={markMoment}
       onStop={stopRecording}
+      mic={mic}
     />
   )
 
@@ -299,20 +322,25 @@ export function ScreenRecorder({
             <DialogDescription>
               {stage.name === "review"
                 ? "Check your recording, then upload it."
-                : `Up to ${formatMinutes(maxDurationSeconds)}. No sound is recorded; your ads get a voiceover.`}
+                : stage.name === "intro"
+                  ? `Up to ${formatMinutes(maxDurationSeconds)}. Turn on the microphone to talk over it.`
+                  : `Up to ${formatMinutes(maxDurationSeconds)}.`}
             </DialogDescription>
           </DialogHeader>
 
           {stage.name === "intro" && (
-            <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
-              <li>Open your app in another tab or window first.</li>
-              <li>Show one feature at a time, and pause on each screen.</li>
-              <li>Move the mouse slowly; click deliberately.</li>
-              <li>
-                Press <strong>Mark moment</strong> when something worth showing
-                happens.
-              </li>
-            </ul>
+            <div className="flex min-w-0 flex-col gap-5">
+              <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
+                <li>Open your app in another tab or window first.</li>
+                <li>Show one feature at a time, and pause on each screen.</li>
+                <li>Move the mouse slowly; click deliberately.</li>
+                <li>
+                  Press <strong>Mark moment</strong> when something worth
+                  showing happens.
+                </li>
+              </ul>
+              <MicrophoneField mic={mic} />
+            </div>
           )}
 
           {stage.name === "countdown" && (
@@ -372,7 +400,11 @@ export function ScreenRecorder({
 
           <DialogFooter>
             {stage.name === "intro" && (
-              <Button type="button" onClick={chooseScreen}>
+              <Button
+                type="button"
+                onClick={chooseScreen}
+                disabled={mic.status === "asking"}
+              >
                 <CircleIcon data-icon="inline-start" />
                 Start recording
               </Button>
@@ -407,11 +439,13 @@ function RecordingControls({
   marks,
   onMark,
   onStop,
+  mic,
 }: {
   elapsedMs: number
   marks: number
   onMark: () => void
   onStop: () => void
+  mic: Microphone
 }) {
   return (
     <div className="flex w-full flex-col gap-3">
@@ -423,10 +457,25 @@ function RecordingControls({
           />
           Recording
         </span>
+        {mic.status === "on" && mic.live && (
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground">
+            <MicIcon className="size-4 shrink-0" aria-label="Microphone on" />
+            <MicLevel analyser={mic.live.analyser} />
+          </span>
+        )}
         <span className="font-mono text-sm" aria-label="Time recorded">
           {formatDuration(elapsedMs)}
         </span>
       </div>
+      {mic.status === "lost" && (
+        <p
+          role="alert"
+          className="flex items-center gap-2 text-xs text-destructive"
+        >
+          <MicOffIcon className="size-4 shrink-0" aria-hidden />
+          Microphone disconnected: no voice from here on.
+        </p>
+      )}
       <div className="flex gap-2">
         <Button
           type="button"

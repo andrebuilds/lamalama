@@ -8,6 +8,8 @@ import { env } from "@/shared/config/env"
 
 import { hasAdminAccess } from "./lib/admin"
 import { auth } from "./lib/auth"
+import { deviceName } from "./lib/device-name"
+import { listDevices } from "./service"
 
 /** The current session, or null. Cached for the duration of one request. */
 export const getSession = cache(async () =>
@@ -76,4 +78,29 @@ export async function requireApiAdmin() {
     return { session: null, response: new Response(null, { status: 403 }) }
   }
   return { session, response: null }
+}
+
+const day = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+/** Where the signed-in person is signed in, this device first. */
+export async function getDevices() {
+  const { user, session } = await requireUser()
+  const devices = (await listDevices(user.id)).map((device) => {
+    const name = deviceName(device.userAgent)
+    return {
+      id: device.id,
+      name,
+      isPhone: /iPhone|iPad|Android/.test(name),
+      isCurrent: device.id === session.id,
+      signedIn: day.format(device.createdAt),
+      // Better Auth touches a session at most once a day while it's used.
+      lastActive: day.format(device.updatedAt),
+    }
+  })
+  return devices.sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent))
 }
