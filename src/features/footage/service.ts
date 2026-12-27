@@ -1,7 +1,13 @@
 import "server-only"
 
 import { db, Prisma } from "@/shared/db"
-import type { Presentation, Shot } from "@/shared/motion"
+import {
+  parseAutoZooms,
+  type AutoZooms,
+  type Presentation,
+  type Shot,
+  type ZoomItem,
+} from "@/shared/motion"
 import { AppError } from "@/shared/lib/errors"
 
 import {
@@ -161,7 +167,7 @@ export async function saveProcessedFootage(
   await db.$transaction(async (tx) => {
     const clip = await tx.footage.findUniqueOrThrow({
       where: { id: footageId },
-      select: { workspaceId: true, brandKitId: true },
+      select: { workspaceId: true, brandKitId: true, source: true },
     })
     const key = (file: Parameters<typeof footageFileKey>[3]) =>
       footageFileKey(clip.workspaceId, clip.brandKitId, footageId, file)
@@ -182,8 +188,16 @@ export async function saveProcessedFootage(
         height: result.height,
         errorMessage: null,
         processedAt: new Date(),
-        // The analysis job runs next (§7.4b).
+        // The analysis job runs next (§7.4b), and looks for zooms. An
+        // upload may be an edited video already: there they wait to be
+        // turned on.
         analysisStatus: "PENDING",
+        autoZooms: {
+          version: 1,
+          on: clip.source === "RECORDING",
+          pending: true,
+          items: [],
+        } satisfies AutoZooms,
       },
     })
     await tx.footageMarker.deleteMany({
@@ -409,11 +423,53 @@ export async function getFootageForAnalysis(footageId: string) {
       width: true,
       height: true,
       analysis: true,
+      autoZooms: true,
       brandKit: { select: { name: true } },
       markers: {
         orderBy: { atMs: "asc" },
         select: { id: true, atMs: true, insight: true },
       },
+    },
+  })
+}
+
+/**
+ * Asks for a clip's zooms to be found (it was made before we looked for
+ * them) and used; the analysis job does it. False if the clip isn't READY.
+ */
+export async function requestZooms(workspaceId: string, footageId: string) {
+  const { count } = await db.footage.updateMany({
+    where: { id: footageId, workspaceId, status: "READY" },
+    data: {
+      analysisStatus: "PENDING",
+      autoZooms: {
+        version: 1,
+        on: true,
+        pending: true,
+        items: [],
+      } satisfies AutoZooms,
+    },
+  })
+  return count > 0
+}
+
+/** Saves the zooms found, if they're still wanted. */
+export async function saveAutoZooms(footageId: string, items: ZoomItem[]) {
+  const clip = await db.footage.findUnique({
+    where: { id: footageId },
+    select: { autoZooms: true },
+  })
+  const asked = parseAutoZooms(clip?.autoZooms)
+  if (!asked) return
+  await db.footage.updateMany({
+    where: { id: footageId },
+    data: {
+      autoZooms: {
+        version: 1,
+        on: asked.on,
+        pending: false,
+        items,
+      } satisfies AutoZooms,
     },
   })
 }

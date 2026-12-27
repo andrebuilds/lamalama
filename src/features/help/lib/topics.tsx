@@ -249,6 +249,34 @@ export const helpTopics: HelpTopic[] = [
         ),
       },
       {
+        question: "How do the automatic zooms work?",
+        answer: (
+          <p>
+            In a new recording the camera already goes in where something
+            happens on screen: a menu that opens, a field you fill in, a dialog.
+            It stays out while you scroll or change page. They&apos;re in the{" "}
+            <strong>Zoom</strong> row of the timeline: drag one to move it, drag
+            its edges to change its length, or press Delete to remove it. In the{" "}
+            <strong>Camera</strong> panel you choose how close the camera goes,
+            add your own, or turn them off. For a video you uploaded, or a clip
+            from before the zooms, turn them on there. They don&apos;t need an
+            AI key.
+          </p>
+        ),
+      },
+      {
+        question: "Why did it miss a click, or zoom in on the wrong thing?",
+        answer: (
+          <p>
+            Browsers don&apos;t tell a website where you click in another tab,
+            so LamaLama looks at what changes on screen. A click that changes
+            almost nothing, or the whole page, gets no zoom. Remove the ones you
+            don&apos;t want, and add one with <strong>Zoom in at</strong> where
+            it&apos;s missing.
+          </p>
+        ),
+      },
+      {
         question: "What does Direct with AI do?",
         answer: (
           <p>

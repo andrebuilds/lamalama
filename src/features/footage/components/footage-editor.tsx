@@ -57,10 +57,17 @@ import {
   isLayoutGraphic,
   isScreenGraphic,
   type GraphicItem,
+  noZooms,
+  parseAutoZooms,
+  placeZoom,
+  withAutoZooms,
+  type ZoomItem,
+  type Zooms,
 } from "@/shared/motion"
 import type { StageFonts } from "@/remotion/components/TextLayer"
 import { Button } from "@/shared/ui/button"
 import { LinkButton } from "@/shared/ui/link-button"
+import { Separator } from "@/shared/ui/separator"
 import { Spinner } from "@/shared/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs"
 import { useFullscreen, useSpaceToPlay } from "@/shared/hooks/use-player-keys"
@@ -73,6 +80,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip"
 import {
   addFootageMarker,
   directFootageEdit,
+  findFootageZooms,
   freshFootageLinks,
   moveFootageMarker,
   suggestMomentGraphic,
@@ -108,6 +116,7 @@ import { GraphicsPanel } from "./graphics-panel"
 import { LensPanel } from "./lens-panel"
 import { TextPanel, type TextPreset } from "./text-panel"
 import { WebcamPanel } from "./webcam-panel"
+import { ZoomPanel } from "./zoom-panel"
 import { DeleteClipButton } from "./delete-clip-button"
 import { FullscreenControls } from "./fullscreen-controls"
 import {
@@ -381,7 +390,14 @@ export function FootageEditor({
       presentation: initialPresentation,
     })
   )
-  const { shots, presentation } = history.present
+  const { shots } = history.present
+  // The zooms found in the clip play until someone changes them; they can
+  // arrive while the editor is open.
+  const saved = history.present.presentation
+  const presentation = useMemo(
+    () => withAutoZooms(saved, clip.autoZooms),
+    [saved, clip.autoZooms]
+  )
 
   // Moments moved on the timeline show at their new time at once; the
   // server copy catches up after the save.
@@ -566,7 +582,18 @@ export function FootageEditor({
     [clip.id, saveSoon]
   )
 
-  function change(next: Motion, coalesceKey?: string) {
+  function change(edited: Motion, coalesceKey?: string) {
+    // Zooms nobody touched stay the clip's own, not part of its edit.
+    const untouched =
+      !saved.zooms && edited.presentation.zooms === presentation.zooms
+    const next: Motion = !untouched
+      ? edited
+      : edited.presentation === presentation
+        ? { ...edited, presentation: saved }
+        : {
+            ...edited,
+            presentation: { ...edited.presentation, zooms: undefined },
+          }
     saveDifferences(history.present, next)
     dispatch({ type: "commit", next, coalesceKey })
   }
@@ -656,6 +683,89 @@ export function FootageEditor({
   useEffect(() => {
     splitRef.current = splitAtPlayhead
   })
+
+  // ── Zooms ──
+  const [selectedZoomId, setSelectedZoomId] = useState<string | null>(null)
+  const [pickingZoom, setPickingZoom] = useState<string | null>(null)
+  const [isFinding, startFind] = useTransition()
+  const foundZooms = useMemo(
+    () => parseAutoZooms(clip.autoZooms),
+    [clip.autoZooms]
+  )
+
+  // Undo can take the selected one away.
+  const selectedZoom = presentation.zooms?.enabled
+    ? presentation.zooms.items.find((zoom) => zoom.id === selectedZoomId)
+    : undefined
+
+  function setZooms(zooms: Zooms, control: string) {
+    changePresentation({ ...presentation, zooms }, `zooms:${control}`)
+  }
+  /** Paused: show the zoom once the camera is there. */
+  function showZoom(item: ZoomItem) {
+    if (playerRef.current?.isPlaying()) return
+    seek(Math.min(item.startMs + 1400, (item.startMs + item.endMs) / 2))
+  }
+  function selectZoom(id: string) {
+    const item = presentation.zooms?.items.find((zoom) => zoom.id === id)
+    if (!item) return
+    setSelectedZoomId(id)
+    setPickingZoom(null)
+    setPickingFocus(false)
+    if (!readOnly) setTool("shot")
+    showZoom(item)
+  }
+  function updateZoom(item: ZoomItem, control: string) {
+    const zooms = presentation.zooms ?? noZooms
+    const items = placeZoom(zooms.items, item, durationMs)
+    if (!items) return
+    setZooms({ ...zooms, items }, `${item.id}:${control}`)
+  }
+  function removeZoom(id: string) {
+    const zooms = presentation.zooms ?? noZooms
+    setZooms(
+      { ...zooms, items: zooms.items.filter((zoom) => zoom.id !== id) },
+      `remove:${id}`
+    )
+    setSelectedZoomId(null)
+    setPickingZoom(null)
+  }
+  function addZoom() {
+    const zooms = presentation.zooms ?? noZooms
+    const startMs = Math.round(sourceMs)
+    const aim = aimAt({ analysis, recording, insight: null, atMs: startMs })
+    const item: ZoomItem = {
+      id: newItemId("z"),
+      startMs,
+      endMs: startMs + 3000,
+      x: aim?.focusX ?? 0.5,
+      y: aim?.focusY ?? 0.5,
+      fit: Math.max(1.7, aim?.zoom ?? 0),
+      zoom: null,
+    }
+    const items = placeZoom(zooms.items, item, durationMs)
+    if (!items) {
+      toast.add({
+        type: "error",
+        title: "There’s no room for a zoom here. Move the playhead.",
+      })
+      return
+    }
+    playerRef.current?.pause()
+    setZooms({ ...zooms, enabled: true, items }, `add:${item.id}`)
+    setSelectedZoomId(item.id)
+    // Nothing known to look at: ask.
+    if (aim) showZoom(item)
+    else setPickingZoom(item.id)
+  }
+  function findZooms() {
+    startFind(async () => {
+      const result = await findFootageZooms(clip.id)
+      if (!result.ok) {
+        toast.add({ type: "error", title: result.error.message })
+      }
+    })
+  }
 
   // ── Text ──
   const [selectedTextId, setSelectedTextId] = useState<string | null>(null)
@@ -840,6 +950,8 @@ export function FootageEditor({
         `remove:${selectedGraphicId}`
       )
       setSelectedGraphicId(null)
+    } else if (tool === "shot" && selectedZoom) {
+      removeZoom(selectedZoom.id)
     }
   }
 
@@ -963,6 +1075,17 @@ export function FootageEditor({
         setPickingGraphic(null)
         return
       }
+      if (pickingZoom) {
+        const item = presentation.zooms?.items.find(
+          (zoom) => zoom.id === pickingZoom
+        )
+        if (item) {
+          updateZoom({ ...item, x, y }, "place")
+          showZoom(item)
+        }
+        setPickingZoom(null)
+        return
+      }
       const shot = selected ? shotOf(selected) : null
       if (selected && shot) {
         changeShotFor(
@@ -982,6 +1105,8 @@ export function FootageEditor({
   function selectMarker(marker: Marker) {
     setSelectedId(marker.id)
     setPickingFocus(false)
+    setSelectedZoomId(null)
+    setPickingZoom(null)
     showLanded(marker, shotOf(marker))
   }
 
@@ -1597,37 +1722,64 @@ export function FootageEditor({
                   }}
                 />
               </TabsContent>
-              <TabsContent value="shot">
-                <ShotPanel
-                  moment={selected}
-                  shot={selected ? shotOf(selected) : null}
-                  aim={selectedAim}
-                  pickingFocus={pickingFocus}
-                  onShotChange={(shot, control) =>
-                    selected && changeShotFor(selected, shot, control)
-                  }
+              <TabsContent value="shot" className="flex flex-col gap-6">
+                <ZoomPanel
+                  zooms={presentation.zooms}
+                  found={foundZooms}
+                  searching={isAnalysing && foundZooms?.pending === true}
+                  finding={isFinding}
+                  selectedId={selectedZoom?.id ?? null}
+                  playheadMs={sourceMs}
+                  picking={pickingZoom !== null}
+                  onFind={findZooms}
+                  onChange={setZooms}
+                  onAdd={addZoom}
+                  onUpdate={updateZoom}
+                  onRemove={removeZoom}
                   onTogglePick={() => {
                     playerRef.current?.pause()
-                    setPickingFocus((picking) => !picking)
-                  }}
-                  onApplyToAll={() => {
-                    const shot = selected ? shotOf(selected) : null
-                    if (!shot) return
-                    change(
-                      {
-                        shots: Object.fromEntries(
-                          markers.map((marker) => [marker.id, shot])
-                        ),
-                        presentation,
-                      },
-                      "apply-all"
+                    setPickingZoom((current) =>
+                      current ? null : (selectedZoom?.id ?? null)
                     )
-                    toast.add({
-                      type: "success",
-                      title: `Shot used on all ${markers.length} moments`,
-                    })
+                  }}
+                  onDone={() => {
+                    setSelectedZoomId(null)
+                    setPickingZoom(null)
                   }}
                 />
+                {!selectedZoom && <Separator />}
+                {!selectedZoom && (
+                  <ShotPanel
+                    moment={selected}
+                    shot={selected ? shotOf(selected) : null}
+                    aim={selectedAim}
+                    pickingFocus={pickingFocus}
+                    onShotChange={(shot, control) =>
+                      selected && changeShotFor(selected, shot, control)
+                    }
+                    onTogglePick={() => {
+                      playerRef.current?.pause()
+                      setPickingFocus((picking) => !picking)
+                    }}
+                    onApplyToAll={() => {
+                      const shot = selected ? shotOf(selected) : null
+                      if (!shot) return
+                      change(
+                        {
+                          shots: Object.fromEntries(
+                            markers.map((marker) => [marker.id, shot])
+                          ),
+                          presentation,
+                        },
+                        "apply-all"
+                      )
+                      toast.add({
+                        type: "success",
+                        title: `Shot used on all ${markers.length} moments`,
+                      })
+                    }}
+                  />
+                )}
               </TabsContent>
               <TabsContent value="style">
                 <StylePanel
@@ -1704,7 +1856,9 @@ export function FootageEditor({
               videoHeight={clip.height ?? 1080}
               aspect={aspect}
               reduceMotion={reduceMotion}
-              pickingFocus={pickingFocus || pickingGraphic !== null}
+              pickingFocus={
+                pickingFocus || pickingGraphic !== null || pickingZoom !== null
+              }
               onPickFocus={onPickFocus}
               playbackRate={rate}
               playing={isPlaying && rate > 0}
@@ -1903,6 +2057,12 @@ export function FootageEditor({
                 onResizeOverlay: resizeOverlay,
                 onDropItem: dropItem,
               })}
+              zooms={presentation.zooms}
+              selectedZoom={tool === "shot" ? (selectedZoom?.id ?? null) : null}
+              onSelectZoom={selectZoom}
+              onChangeZoom={
+                readOnly ? undefined : (item) => updateZoom(item, "time")
+              }
               selectedPart={tool === "cuts" ? selectedPart : null}
               onSelectPart={(index) => {
                 setSelectedPart(index)

@@ -5,6 +5,7 @@ import { graphicItemSchema, graphicLimits } from "./graphics"
 import { lensSchema } from "./lens"
 import { textItemSchema, textLimits, textStyleSchema } from "./text"
 import { webcamSchema } from "./webcam"
+import { zoomsSchema } from "./zooms"
 
 /**
  * How the screen recording is shown at a moment: rotations in degrees,
@@ -92,6 +93,8 @@ export const presentationSchema = z.object({
   graphics: z.array(graphicItemSchema).max(graphicLimits.items).default([]),
   /** The webcam bubble. Left out = the defaults (./webcam). */
   webcam: webcamSchema.optional(),
+  /** Zooms on the action. Left out = the ones found in the clip, if on. */
+  zooms: zoomsSchema.optional(),
   /** Depth of field and progressive blur. */
   lens: lensSchema.default({
     depthOfField: { enabled: false, fStop: 2.8, maxBlur: 0.6 },

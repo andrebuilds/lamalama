@@ -9,6 +9,7 @@ import { aiLimits } from "@/shared/config/limits"
 import { envFallbackKey, type LanguageModel } from "@/shared/ai"
 import { getWorkspaceAiKey } from "@/features/ai-keys/server"
 import { AppError } from "@/shared/lib/errors"
+import { parseAutoZooms } from "@/shared/motion"
 import { probeVideo, runFfmpeg } from "@/shared/media"
 import { consumeRateLimit } from "@/shared/rate-limit"
 import { downloadToFile } from "@/shared/storage"
@@ -32,8 +33,10 @@ import {
   parseSilenceLog,
   silenceArgs,
 } from "../lib/processing"
+import { findZooms, zoomGrid } from "../lib/zoom-finder"
 import {
   getFootageForAnalysis,
+  saveAutoZooms,
   saveFootageAnalysis,
   saveMomentInsight,
   setAnalysisStatus,
@@ -84,6 +87,16 @@ export async function analyzeFootage(
         signal
       )
       await saveFootageAnalysis(footageId, analysis)
+    }
+
+    if (parseAutoZooms(clip.autoZooms)?.pending) {
+      const zooms = await findVideoZooms(
+        video,
+        { durationMs: clip.durationMs, width: clip.width, height: clip.height },
+        dir,
+        signal
+      )
+      await saveAutoZooms(footageId, zooms)
     }
 
     // BYOK: descriptions run on the workspace's key (or the env fallback
@@ -209,6 +222,30 @@ export async function analyzeVideo(
     ),
     palette,
   }
+}
+
+/** Decodes frames a little larger than the analysis, and finds the zooms. */
+export async function findVideoZooms(
+  video: string,
+  clip: { durationMs: number; width: number; height: number },
+  dir: string,
+  signal: AbortSignal
+) {
+  const grid = zoomGrid(clip.width, clip.height)
+  const sampleMs = sampleEveryMs(clip.durationMs)
+  const file = join(dir, "zoom-frames.gray")
+  await runFfmpeg(
+    analysisFramesArgs(video, file, {
+      fps: `1000/${sampleMs}`,
+      size: grid,
+      pixels: "gray",
+    }),
+    { timeoutMs: minutes(10), signal }
+  )
+  return findZooms(
+    { data: await readFile(file), ...grid, sampleMs },
+    clip.durationMs
+  )
 }
 
 /** Where nobody speaks; null when the clip has no sound at all. */

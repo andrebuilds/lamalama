@@ -8,6 +8,7 @@ import type { GraphicItem } from "./graphics"
 import { flatCamera, type CameraPose } from "./presets"
 import type { Presentation } from "./schema"
 import { cameraTimeline, type TimedShot } from "./timeline"
+import { shotsWithZooms } from "./zoom-camera"
 
 /**
  * The stage's geometry, shared by the composition (which draws it) and
@@ -171,19 +172,19 @@ export function stageCamera(input: {
   reduceMotion?: boolean
 }) {
   const { edit } = input.presentation
-  const timed = input.shots.flatMap((entry) => {
+  const placed = input.shots.flatMap((entry) => {
     const atMs = toOutput(edit, input.durationMs, entry.atMs)
-    return atMs === null
-      ? []
-      : [
-          {
-            atMs,
-            shot: input.reduceMotion
-              ? { ...entry.shot, transitionMs: 0 }
-              : entry.shot,
-          },
-        ]
+    return atMs === null ? [] : [{ atMs, shot: entry.shot }]
   })
+  const zoomed = shotsWithZooms(placed, input.presentation.zooms, (ms) =>
+    toOutputNearest(edit, input.durationMs, ms)
+  )
+  const timed = input.reduceMotion
+    ? zoomed.map(({ atMs, shot }) => ({
+        atMs,
+        shot: { ...shot, transitionMs: 0 },
+      }))
+    : zoomed
   const intro = input.reduceMotion
     ? { ...input.presentation.intro, kind: "none" as const }
     : input.presentation.intro

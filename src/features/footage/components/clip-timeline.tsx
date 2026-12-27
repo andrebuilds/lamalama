@@ -3,10 +3,16 @@
 import { useRef, useState } from "react"
 
 import { cn } from "@/shared/lib/utils"
-import { transitionDefaults, type TimedPart } from "@/shared/motion"
+import {
+  transitionDefaults,
+  type TimedPart,
+  type ZoomItem,
+  type Zooms,
+} from "@/shared/motion"
 
 import { formatTimecode } from "../lib/format"
 import { dragMime, type DragPayload } from "./layer-control"
+import { ZoomTrack } from "./zoom-track"
 
 export type TimelineMoment = {
   id: string
@@ -43,6 +49,10 @@ export function ClipTimeline({
   onMoveOverlay,
   onResizeOverlay,
   onDropItem,
+  zooms,
+  selectedZoom = null,
+  onSelectZoom,
+  onChangeZoom,
   onSeek,
   onScrubbingChange,
   onSelect,
@@ -69,6 +79,11 @@ export function ClipTimeline({
   onResizeOverlay?: (id: string, endMs: number) => void
   /** A preset dragged in from a panel, dropped at a time on a layer. */
   onDropItem?: (payload: DragPayload, atMs: number, track: number) => void
+  zooms?: Zooms
+  selectedZoom?: string | null
+  onSelectZoom?: (id: string) => void
+  /** A zoom was dragged or nudged; omit = read-only. */
+  onChangeZoom?: (item: ZoomItem) => void
   onSeek: (ms: number) => void
   /** True while the user drags, so playback can pause and resume. */
   onScrubbingChange: (scrubbing: boolean) => void
@@ -455,6 +470,17 @@ export function ClipTimeline({
         </div>
       )}
 
+      <ZoomTrack
+        zooms={zooms}
+        durationMs={durationMs}
+        selectedId={selectedZoom}
+        snapTo={snapTo}
+        rowClass={row}
+        labelClass={label}
+        onSelect={onSelectZoom}
+        onChange={onChangeZoom}
+      />
+
       {/* Which shot each part of the clip uses. */}
       <div className={row}>
         <span className={label}>Camera</span>
@@ -464,8 +490,9 @@ export function ClipTimeline({
         >
           {parts.length === 0 ? (
             <span className="absolute inset-0 truncate px-2 text-xs leading-6 text-muted-foreground">
-              Flat all the way. Pick a shot for a key moment to add camera
-              motion.
+              {zooms?.enabled && zooms.items.length > 0
+                ? "No angles yet. Pick a shot for a key moment to tilt or turn the camera."
+                : "Flat all the way. Pick a shot for a key moment to add camera motion."}
             </span>
           ) : (
             <div className="absolute inset-x-3 inset-y-0">

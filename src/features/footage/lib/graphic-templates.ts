@@ -95,7 +95,7 @@ export function boxFor(
 }
 
 /** A short, unique id for an item on the ad ("t…" text, "g…" graphics). */
-export const newItemId = (prefix: "t" | "g") =>
+export const newItemId = (prefix: "t" | "g" | "z") =>
   `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 /** One graphic with its kind's defaults. */

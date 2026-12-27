@@ -423,19 +423,19 @@ async function queueAnalysis(
   if (!(await service.requestAnalysis(workspaceId, footageId, options))) {
     return false
   }
-  await enqueue(
-    analyzeFootageJob,
-    { footageId },
-    { singletonKey: footageId }
-  ).catch((error: unknown) =>
-    console.warn(
-      "[footage] couldn't queue analysis for %s",
-      logValue(footageId),
-      error
-    )
-  )
+  await enqueueAnalysis(footageId)
   return true
 }
+
+const enqueueAnalysis = (footageId: string) =>
+  enqueue(analyzeFootageJob, { footageId }, { singletonKey: footageId }).catch(
+    (error: unknown) =>
+      console.warn(
+        "[footage] couldn't queue analysis for %s",
+        logValue(footageId),
+        error
+      )
+  )
 
 /** "Analyse again": fresh activity map, colours and moment descriptions. */
 export async function analyzeFootageAgain(
@@ -450,6 +450,28 @@ export async function analyzeFootageAgain(
       redescribe: true,
     })
     if (!queued) throw new AppError("NOT_FOUND", "That clip isn’t ready yet.")
+
+    refreshFootage()
+    return ok(null)
+  } catch (error) {
+    unstable_rethrow(error)
+    return err(toResultError(error))
+  }
+}
+
+/** Finds the zooms of a clip made before we looked for them, and uses them. */
+export async function findFootageZooms(
+  footageId: unknown
+): Promise<Result<null>> {
+  try {
+    const parsed = footageIdSchema.safeParse(footageId)
+    if (!parsed.success) throw new AppError("NOT_FOUND", "That clip is gone.")
+
+    const { workspace } = await requireWorkspaceAccess("footage:edit")
+    if (!(await service.requestZooms(workspace.id, parsed.data))) {
+      throw new AppError("NOT_FOUND", "That clip isn’t ready yet.")
+    }
+    await enqueueAnalysis(parsed.data)
 
     refreshFootage()
     return ok(null)
