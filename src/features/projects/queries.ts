@@ -27,6 +27,8 @@ const clipFields = {
   presentation: true,
   posterKey: true,
   videoKey: true,
+  cameraKey: true,
+  cameraDurationMs: true,
   markers: {
     orderBy: { atMs: "asc" as const },
     select: { atMs: true, shot: true },
@@ -137,11 +139,12 @@ export async function getProject(workspaceId: string, projectId: string) {
         const shot = parseStoredShot(marker.shot)
         return shot ? [{ atMs: marker.atMs, shot }] : []
       })
-      const [videoUrl, posterUrl] = await Promise.all([
+      const [videoUrl, posterUrl, cameraUrl] = await Promise.all([
         clip.videoKey && clip.status === "READY"
           ? signedFileUrl(clip.videoKey, hour)
           : null,
         clip.posterKey ? signedFileUrl(clip.posterKey, hour) : null,
+        clip.cameraKey ? signedFileUrl(clip.cameraKey, hour) : null,
       ])
       const ready = clip.status === "READY"
       return {
@@ -159,6 +162,8 @@ export async function getProject(workspaceId: string, projectId: string) {
         shots,
         videoUrl,
         posterUrl,
+        cameraUrl,
+        cameraMs: clip.cameraDurationMs ?? undefined,
       }
     })
   )

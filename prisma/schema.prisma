@@ -454,6 +454,13 @@ model Footage {
   thumbnailsKey       String?
   thumbnailCount      Int?
   thumbnailIntervalMs Int?
+  // The webcam of a recording, a file of its own so it can be moved or
+  // hidden later. The original without a cameraKey on a READY clip = we
+  // couldn't read it. Its length can be shorter (unplugged half way).
+  cameraOriginalKey   String?
+  cameraSizeBytes     Int?
+  cameraKey           String?
+  cameraDurationMs    Int?
   durationMs          Int?
   width               Int?
   height              Int?

@@ -8,6 +8,8 @@ export const processingRules = {
   minThumbnailIntervalMs: 1000,
   thumbnailWidth: 160,
   posterWidth: 640,
+  /** The webcam's side: the bubble is at most 40% of a 1080p stage. */
+  cameraSize: 540,
   /** Scene change strength (0–1) that counts as a new moment. */
   sceneThreshold: 0.3,
   maxAutoMarkers: 20,
@@ -100,6 +102,36 @@ export function transcodeArgs(input: string, output: string) {
     "48000",
     "-vf",
     `scale='min(${max},iw)':'min(${max},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30`,
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "22",
+    "-pix_fmt",
+    "yuv420p",
+    "-movflags",
+    "+faststart",
+    output,
+  ]
+}
+
+/**
+ * The webcam as a small square from the middle of its picture, without
+ * sound (the voice is in the recording), never longer than the clip.
+ */
+export function cameraArgs(input: string, output: string, durationMs: number) {
+  const size = R.cameraSize
+  return [
+    "-i",
+    input,
+    "-map",
+    "0:v:0",
+    "-an",
+    "-t",
+    (durationMs / 1000).toFixed(3),
+    "-vf",
+    `crop='min(iw,ih)':'min(iw,ih)',scale=${size}:${size},fps=30`,
     "-c:v",
     "libx264",
     "-preset",

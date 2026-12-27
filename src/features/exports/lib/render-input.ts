@@ -44,6 +44,8 @@ const footageFields = {
   presentation: true,
   videoKey: true,
   posterKey: true,
+  cameraKey: true,
+  cameraDurationMs: true,
   analysis: true,
   markers: {
     orderBy: { atMs: "asc" as const },
@@ -59,6 +61,8 @@ type FootageRow = {
   presentation: unknown
   videoKey: string | null
   posterKey: string | null
+  cameraKey: string | null
+  cameraDurationMs: number | null
   analysis: unknown
   markers: { atMs: number; shot: unknown }[]
 }
@@ -159,14 +163,21 @@ export async function loadRenderInput(
         const shot = parseStoredShot(marker.shot)
         return shot ? [{ atMs: marker.atMs, shot }] : []
       })
-      const [videoUrl, posterUrl] = await Promise.all([
+      const [videoUrl, posterUrl, cameraUrl] = await Promise.all([
         clip.status === "READY" ? sign(clip.videoKey) : null,
         sign(clip.posterKey),
+        sign(clip.cameraKey),
       ])
       return {
         id: clip.id,
         videoUrl: videoUrl ?? "",
         posterUrl,
+        // Left out without a webcam: exports made before it existed keep
+        // their fingerprint.
+        ...(cameraUrl && {
+          cameraUrl,
+          cameraMs: clip.cameraDurationMs ?? undefined,
+        }),
         videoWidth: clip.width ?? 1920,
         videoHeight: clip.height ?? 1080,
         presentation: presentationFor(clip.presentation, colors),

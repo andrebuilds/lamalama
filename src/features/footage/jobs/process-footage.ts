@@ -16,6 +16,7 @@ import { downloadToFile, uploadFromFile } from "@/shared/storage"
 
 import { clipLimits, tooLongMessage } from "../lib/limits"
 import {
+  cameraArgs,
   parseSceneLog,
   pickAutoMarkers,
   posterArgs,
@@ -93,6 +94,15 @@ export async function processFootage(
       throw new UnusableFootage(messages.tooShort)
     }
 
+    const camera = clip.cameraOriginalKey
+      ? await convertCamera(
+          clip.cameraOriginalKey,
+          dir,
+          converted.durationMs,
+          signal
+        )
+      : null
+
     const poster = join(dir, "poster.jpg")
     const strip = join(dir, "thumbnails.jpg")
     const plan = thumbnailPlan(converted.durationMs)
@@ -116,6 +126,9 @@ export async function processFootage(
       clip.originalKey.lastIndexOf("/") + 1
     )
     await uploadFromFile(`${folder}video.mp4`, video, "video/mp4")
+    if (camera) {
+      await uploadFromFile(`${folder}camera.mp4`, camera.file, "video/mp4")
+    }
     await uploadFromFile(`${folder}poster.jpg`, poster, "image/jpeg")
     await uploadFromFile(`${folder}thumbnails.jpg`, strip, "image/jpeg")
 
@@ -126,6 +139,7 @@ export async function processFootage(
       thumbnailCount: plan.count,
       thumbnailIntervalMs: plan.intervalMs,
       autoMarkersMs,
+      camera: camera && { durationMs: camera.durationMs },
     })
     // The smart analysis runs as its own job, so its trouble never fails
     // the clip. A lost enqueue is picked up by the stuck-analysis sweep.
@@ -150,6 +164,34 @@ export async function processFootage(
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+}
+
+/**
+ * The webcam's file, or null if it can't be read: the recording is worth
+ * keeping without it (the editor says so).
+ */
+async function convertCamera(
+  key: string,
+  dir: string,
+  clipMs: number,
+  signal: AbortSignal
+) {
+  const original = join(dir, "camera-original")
+  const file = join(dir, "camera.mp4")
+  await downloadToFile(key, original)
+  if (!(await probeVideo(original, { signal }))) return null
+  try {
+    await convert(
+      [...untrustedInputArgs, ...cameraArgs(original, file, clipMs)],
+      minutes(15),
+      signal
+    )
+  } catch (error) {
+    if (error instanceof UnusableFootage) return null
+    throw error
+  }
+  const info = await probeVideo(file, { signal })
+  return info && { file, durationMs: Math.min(info.durationMs, clipMs) }
 }
 
 /** ffmpeg failing on a file ffprobe accepted means the file is the problem. */

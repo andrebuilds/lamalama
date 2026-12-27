@@ -43,6 +43,13 @@ export const requestUploadSchema = z.object({
   sizeBytes: z.number().int().positive("That file is empty."),
   contentType: contentTypeSchema,
   source: z.enum(["UPLOAD", "RECORDING"]),
+  /** The webcam's own file, when a recording has one. */
+  camera: z
+    .object({
+      sizeBytes: z.number().int().positive(),
+      contentType: contentTypeSchema,
+    })
+    .optional(),
 })
 export type RequestUploadInput = z.infer<typeof requestUploadSchema>
 
@@ -50,6 +57,8 @@ export const completeUploadSchema = z.object({
   footageId: idSchema,
   /** The multipart upload requestFootageUpload opened. */
   uploadId: z.string().min(1).max(1024),
+  /** The webcam's upload. Left out if it couldn't be sent. */
+  cameraUploadId: z.string().min(1).max(1024).optional(),
   /** Moments marked with "Mark moment" while recording, from the start. */
   recordedMarksMs: z
     .array(z.number().int().min(0))

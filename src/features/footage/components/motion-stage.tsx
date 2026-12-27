@@ -35,6 +35,8 @@ export function MotionStage({
   playerRef,
   videoUrl,
   posterUrl,
+  cameraUrl,
+  cameraMs,
   videoWidth,
   videoHeight,
   presentation,
@@ -63,6 +65,9 @@ export function MotionStage({
   playerRef: React.RefObject<PlayerRef | null>
   videoUrl: string
   posterUrl: string | null
+  /** The webcam's file and its length, if the recording has one. */
+  cameraUrl: string | null
+  cameraMs?: number
   videoWidth: number
   videoHeight: number
   presentation: Presentation
@@ -103,6 +108,8 @@ export function MotionStage({
     () => ({
       videoUrl,
       posterUrl,
+      cameraUrl,
+      cameraMs,
       videoWidth,
       videoHeight,
       presentation,
@@ -123,6 +130,8 @@ export function MotionStage({
     [
       videoUrl,
       posterUrl,
+      cameraUrl,
+      cameraMs,
       videoWidth,
       videoHeight,
       presentation,

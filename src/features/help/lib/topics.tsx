@@ -150,11 +150,36 @@ export const helpTopics: HelpTopic[] = [
         answer: (
           <p>
             Yes. Before you start, pick your <strong>Microphone</strong> and
-            allow it when your browser asks; the bar moves when it hears you.
-            Your voice becomes part of the clip, in the editor and in the
-            export. The parts where you talk are never treated as still, even if
-            nothing moves on screen. What your computer plays isn&apos;t
-            recorded.
+            allow it when your browser asks: it says which one is in use, and
+            the bar moves when it hears you. Plug in a headset and it switches
+            to it, unless you picked another one. Your voice becomes part of the
+            clip, in the editor and in the export. The parts where you talk are
+            never treated as still, even if nothing moves on screen. What your
+            computer plays isn&apos;t recorded.
+          </p>
+        ),
+      },
+      {
+        question: "Can I show my face?",
+        answer: (
+          <p>
+            Yes. Turn on the <strong>Camera</strong> before you start. It&apos;s
+            recorded next to your screen, not into it, so in the editor&apos;s{" "}
+            <strong>Webcam</strong> tab you can still choose its corner, size
+            and shape, or hide it for part of the video. It stays in place while
+            the shot zooms in, and follows your cuts. If you share your whole
+            screen, the preview disappears while you record, or your face would
+            be in the video twice.
+          </p>
+        ),
+      },
+      {
+        question: "Can I pause a recording?",
+        answer: (
+          <p>
+            Yes, with the pause button next to <strong>Mark moment</strong>.
+            What happens while it&apos;s paused isn&apos;t recorded, and the
+            clip goes on from where you resume.
           </p>
         ),
       },

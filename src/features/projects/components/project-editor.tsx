@@ -267,6 +267,8 @@ export function ProjectEditor({
         id: clip.footageId,
         videoUrl: clip.videoUrl!,
         posterUrl: clip.posterUrl,
+        cameraUrl: clip.cameraUrl ?? undefined,
+        cameraMs: clip.cameraMs,
         videoWidth: clip.videoWidth,
         videoHeight: clip.videoHeight,
         presentation: clip.presentation,

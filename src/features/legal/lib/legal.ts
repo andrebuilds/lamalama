@@ -63,6 +63,11 @@ export const localStorageItems = [
     purpose:
       "The microphone you picked for screen recordings. Set only while one is on.",
   },
+  {
+    name: "lamalama:camera",
+    purpose:
+      "The camera you picked for screen recordings. Set only while one is on.",
+  },
   { name: cookieNoticeKey, purpose: "That you dismissed the cookie notice." },
 ] as const
 

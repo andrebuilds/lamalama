@@ -130,6 +130,7 @@ describe.runIf(hasDatabase)("footage service", () => {
       thumbnailCount: 10,
       thumbnailIntervalMs: 1000,
       autoMarkersMs: [4000, 8000],
+      camera: null,
     }
 
     await service.saveProcessedFootage(footageId, result)
@@ -200,6 +201,7 @@ describe.runIf(hasDatabase)("footage service", () => {
       thumbnailCount: 5,
       thumbnailIntervalMs: 1000,
       autoMarkersMs: [],
+      camera: null,
     })
 
     await expect(
