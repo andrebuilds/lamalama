@@ -9,7 +9,7 @@ import { aiLimits } from "@/shared/config/limits"
 import { envFallbackKey, type LanguageModel } from "@/shared/ai"
 import { getWorkspaceAiKey } from "@/features/ai-keys/server"
 import { AppError } from "@/shared/lib/errors"
-import { runFfmpeg } from "@/shared/media"
+import { probeVideo, runFfmpeg } from "@/shared/media"
 import { consumeRateLimit } from "@/shared/rate-limit"
 import { downloadToFile } from "@/shared/storage"
 
@@ -17,6 +17,7 @@ import {
   analysisRules,
   diffFrames,
   gridFor,
+  idleWhenQuiet,
   paletteFrom,
   parseStoredAnalysis,
   sampleEveryMs,
@@ -25,7 +26,12 @@ import {
 } from "../lib/analysis"
 import { describeMoment } from "../lib/describe-moment"
 import { parseStoredInsight } from "../lib/insight"
-import { analysisFramesArgs, momentFrameArgs } from "../lib/processing"
+import {
+  analysisFramesArgs,
+  momentFrameArgs,
+  parseSilenceLog,
+  silenceArgs,
+} from "../lib/processing"
 import {
   getFootageForAnalysis,
   saveFootageAnalysis,
@@ -192,10 +198,32 @@ export async function analyzeVideo(
   )
   const palette = paletteFrom(await readFile(rgbFile))
 
+  const activity = summarizeActivity(diffs, sampleMs)
   return {
     version: 1,
     sampleMs,
-    ...summarizeActivity(diffs, sampleMs),
+    ...activity,
+    idle: idleWhenQuiet(
+      activity.idle,
+      await findQuiet(video, clip.durationMs, signal)
+    ),
     palette,
   }
+}
+
+/** Where nobody speaks; null when the clip has no sound at all. */
+async function findQuiet(
+  video: string,
+  durationMs: number,
+  signal: AbortSignal
+) {
+  const info = await probeVideo(video, { signal })
+  // Not "no sound": that would let someone's words be cut. The queue retries.
+  if (!info) throw new Error("Couldn't read the converted clip")
+  if (!info.hasAudio) return null
+  const { stderr } = await runFfmpeg(silenceArgs(video), {
+    timeoutMs: minutes(5),
+    signal,
+  })
+  return parseSilenceLog(stderr, durationMs)
 }

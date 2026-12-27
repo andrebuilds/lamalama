@@ -199,8 +199,8 @@ export function CutsPanel({
             Still stretches
           </h3>
           <p className="text-xs text-muted-foreground">
-            Nothing changes on screen for {(idleMs / 1000).toFixed(1)} s in{" "}
-            {idle.length} {idle.length === 1 ? "place" : "places"}. Viewers
+            Nothing moves and nobody speaks for {(idleMs / 1000).toFixed(1)} s
+            in {idle.length} {idle.length === 1 ? "place" : "places"}. Viewers
             scroll past still screens.
           </p>
           <div className="flex flex-wrap gap-2">
