@@ -12,12 +12,16 @@ updates:
       # Remotion packages must move together, at the same exact version.
       remotion:
         patterns: ["remotion", "@remotion/*"]
+      # Left out of the next groups by name: being first here wasn't enough,
+      # and half of them landed in "runtime" (#49 and #51).
       dev-tools:
         dependency-type: development
         update-types: [minor, patch]
+        exclude-patterns: ["remotion", "@remotion/*"]
       runtime:
         dependency-type: production
         update-types: [minor, patch]
+        exclude-patterns: ["remotion", "@remotion/*"]
     ignore:
       # Major versions are upgraded by hand.
       - dependency-name: "*"
