@@ -1,10 +1,23 @@
+import type { Page } from "@playwright/test"
+
 import { expect, hasDatabase, test } from "./fixtures"
+
+/**
+ * Opens the sign-in page and waits for its buttons. A skeleton streams in
+ * first: tabbing past it, before they're there, leaves the page.
+ */
+async function openSignIn(page: Page) {
+  await page.goto("/sign-in")
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" })
+  ).toBeVisible()
+}
 
 test("sign in with the keyboard alone", async ({ page }) => {
   await page.route("**/api/auth/sign-in/magic-link", (route) =>
     route.fulfill({ json: { status: true } })
   )
-  await page.goto("/sign-in")
+  await openSignIn(page)
 
   // Tab order: logo, Google, GitHub, email.
   await page.keyboard.press("Tab")
@@ -23,7 +36,7 @@ test("sign in with the keyboard alone", async ({ page }) => {
 })
 
 test("focused buttons show a visible focus ring", async ({ page }) => {
-  await page.goto("/sign-in")
+  await openSignIn(page)
   await page.keyboard.press("Tab")
   await page.keyboard.press("Tab")
   const google = page.getByRole("button", { name: "Continue with Google" })
