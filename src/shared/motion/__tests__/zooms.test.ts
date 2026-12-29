@@ -106,9 +106,9 @@ describe("shotsWithZooms", () => {
       zooms(item()),
       same
     )
-    expect(result.map((entry) => entry.atMs)).toEqual([2000, 3000, 5000])
-    expect(result[1]!.shot.camera).toMatchObject({ tilt: 12, zoom: 1.7 })
-    expect(result[2]!.shot.camera).toEqual(tilted.camera)
+    expect(result.map((entry) => entry.atMs)).toEqual([2000, 2000, 3000, 5000])
+    expect(result[2]!.shot.camera).toMatchObject({ tilt: 12, zoom: 1.7 })
+    expect(result[3]!.shot.camera).toEqual(tilted.camera)
   })
 
   it("pans to the next one when they're close", () => {
@@ -117,8 +117,11 @@ describe("shotsWithZooms", () => {
       zooms(item(), item({ id: "b", startMs: 5000, endMs: 8000, x: 0.1 })),
       same
     )
-    expect(result.map((entry) => entry.atMs)).toEqual([2000, 5000, 8000])
-    expect(result.map((entry) => entry.shot.camera.zoom)).toEqual([1.7, 1.7, 1])
+    // The first two are at once: aim, then go in.
+    expect(result.map((entry) => entry.atMs)).toEqual([2000, 2000, 5000, 8000])
+    expect(result.map((entry) => entry.shot.camera.zoom)).toEqual([
+      1, 1.7, 1.7, 1,
+    ])
   })
 
   it("drops a zoom whose footage is cut", () => {
@@ -133,13 +136,65 @@ describe("shotsWithZooms", () => {
       durationMs: 10_000,
     })
     expect(camera(1000).zoom).toBeCloseTo(1, 2)
-    expect(camera(4500).zoom).toBeCloseTo(1.7, 1)
-    expect(camera(9000).zoom).toBeCloseTo(1, 1)
+    expect(camera(4500).zoom).toBeCloseTo(1.7, 2)
+    expect(camera(9000).zoom).toBeCloseTo(1, 2)
+  })
+
+  it("starts and lands softly, with no jolt on the way", () => {
+    const camera = stageCamera({
+      presentation: { ...defaultPresentation, zooms: zooms(item()) },
+      shots: [],
+      durationMs: 10_000,
+    })
+    const speed = (ms: number) =>
+      Math.abs(Math.log(camera(ms + 20).zoom / camera(ms - 20).zoom)) / 0.04
+    for (const edge of [2000, 5000]) {
+      // Barely moving a fifth of a second in: a spring is at full speed.
+      expect(speed(edge + 200)).toBeLessThan(0.15)
+      const speeds = Array.from({ length: 100 }, (_, i) => speed(edge + i * 20))
+      expect(Math.max(...speeds)).toBeLessThan(0.65)
+      // It takes its time.
+      expect(
+        Math.abs(Math.log(camera(edge + 1000).zoom / 1.7))
+      ).toBeGreaterThan(0.05)
+      expect(speed(edge + 1900)).toBeLessThan(0.02)
+    }
+  })
+
+  it("goes straight to its place, without drifting across the screen", () => {
+    const camera = stageCamera({
+      presentation: { ...defaultPresentation, zooms: zooms(item()) },
+      shots: [],
+      durationMs: 10_000,
+    })
+    // The point that ends up at the edge of the zoom never moves.
+    const focus = camera(4500).focusX
+    for (let ms = 2000; ms < 7500; ms += 100) {
+      expect(camera(ms).focusX).toBeCloseTo(focus, 5)
+    }
+  })
+
+  it("flows on when a zoom ends before it's all the way in", () => {
+    const camera = stageCamera({
+      presentation: {
+        ...defaultPresentation,
+        zooms: zooms(item({ endMs: 2900 })),
+      },
+      shots: [],
+      durationMs: 10_000,
+    })
+    let last = camera(1900).zoom
+    for (let ms = 1920; ms < 6000; ms += 20) {
+      const { zoom } = camera(ms)
+      expect(Math.abs(zoom - last)).toBeLessThan(0.03)
+      last = zoom
+    }
+    expect(last).toBeCloseTo(1, 2)
   })
 })
 
 describe("zooms found in a clip", () => {
-  const found = (on: boolean) => ({ version: 1, on, items: [item()] })
+  const found = (on: boolean) => ({ version: 2, on, items: [item()] })
 
   it("are used until someone changes them, if they're on", () => {
     expect(presentationFor(null, {}, found(true)).zooms?.items).toHaveLength(1)
@@ -152,6 +207,7 @@ describe("zooms found in a clip", () => {
     expect(JSON.stringify(presentationFor(defaultPresentation, {}, null))).toBe(
       JSON.stringify(presentationFor(defaultPresentation, {}))
     )
-    expect(parseAutoZooms({ version: 2 })).toBeNull()
+    // Found by the first version, which looked at changes, not clicks.
+    expect(parseAutoZooms({ version: 1, on: true, items: [] })).toBeNull()
   })
 })

@@ -197,8 +197,8 @@ describe.runIf(hasStorage)("analyzeFootage job", { timeout: 90_000 }, () => {
       })
       // The blue panel, top right, from 2.5s.
       expect(zooms!.items).toHaveLength(1)
-      expect(zooms!.items[0]!.startMs).toBeGreaterThan(1500)
-      expect(zooms!.items[0]!.startMs).toBeLessThan(2500)
+      expect(zooms!.items[0]!.startMs).toBeGreaterThan(700)
+      expect(zooms!.items[0]!.startMs).toBeLessThan(1500)
       expect(zooms!.items[0]!.x).toBeCloseTo(0.82, 1)
     }
 

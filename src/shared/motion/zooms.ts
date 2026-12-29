@@ -49,7 +49,8 @@ export const noZooms: Zooms = { enabled: true, strength: "medium", items: [] }
 
 /** What the worker found in a clip (`footage.autoZooms`). */
 export const autoZoomsSchema = z.object({
-  version: z.literal(1),
+  // 1 looked at what changed, not at clicks: those are looked for again.
+  version: z.literal(2),
   /** Used until someone changes them: on for recordings, not for uploads. */
   on: z.boolean(),
   /** Asked for, and not looked for yet. */

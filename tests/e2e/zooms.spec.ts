@@ -32,15 +32,15 @@ test("zooms found in a clip: turn on, move, change, remove, undo", async ({
     .click()
 
   // An upload may be edited already: its zoom waits to be turned on.
-  const onOff = page.getByRole("switch", { name: "1 zoom on the action" })
+  const onOff = page.getByRole("switch", { name: "1 zoom on your clicks" })
   await expect(onOff).toBeVisible({ timeout: 30_000 })
   await expect(onOff).not.toBeChecked()
   await expect(zooms).toHaveCount(0)
   await onOff.click()
   await expect(zooms).toHaveCount(1)
-  // In just before the panel opens, out when it's gone.
+  // There by the time the panel opens, out when it's gone.
   await expect(zooms).toHaveAccessibleName(
-    /^Zoom 1\.7× from 0:03\.\d to 0:0[78]\.\d$/
+    /^Zoom 1\.7× from 0:02\.\d to 0:0[78]\.\d$/
   )
   await expect(saved).toBeVisible()
   await expectNoViolations(page)
@@ -51,7 +51,7 @@ test("zooms found in a clip: turn on, move, change, remove, undo", async ({
   // Picking one shows the camera there, and its settings.
   await zooms.click()
   await expect(
-    page.getByRole("heading", { name: /^Zoom at 0:03/ })
+    page.getByRole("heading", { name: /^Zoom at 0:02/ })
   ).toBeVisible()
   await expect
     .poll(async () => {

@@ -176,8 +176,14 @@ export function stageCamera(input: {
     const atMs = toOutput(edit, input.durationMs, entry.atMs)
     return atMs === null ? [] : [{ atMs, shot: entry.shot }]
   })
-  const zoomed = shotsWithZooms(placed, input.presentation.zooms, (ms) =>
-    toOutputNearest(edit, input.durationMs, ms)
+  const intro = input.reduceMotion
+    ? { ...input.presentation.intro, kind: "none" as const }
+    : input.presentation.intro
+  const zoomed = shotsWithZooms(
+    placed,
+    input.presentation.zooms,
+    (ms) => toOutputNearest(edit, input.durationMs, ms),
+    intro.kind === "none" ? 0 : intro.durationMs * 1.5
   )
   const timed = input.reduceMotion
     ? zoomed.map(({ atMs, shot }) => ({
@@ -185,9 +191,6 @@ export function stageCamera(input: {
         shot: { ...shot, transitionMs: 0 },
       }))
     : zoomed
-  const intro = input.reduceMotion
-    ? { ...input.presentation.intro, kind: "none" as const }
-    : input.presentation.intro
   const timeline = cameraTimeline(
     timed,
     intro,
