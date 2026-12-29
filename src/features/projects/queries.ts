@@ -25,6 +25,7 @@ const clipFields = {
   width: true,
   height: true,
   presentation: true,
+  autoZooms: true,
   posterKey: true,
   videoKey: true,
   cameraKey: true,
@@ -134,7 +135,11 @@ export async function getProject(workspaceId: string, projectId: string) {
   const clips = await Promise.all(
     project.clips.map(async (entry) => {
       const clip = entry.footage
-      const presentation = presentationFor(clip.presentation, kit.colors)
+      const presentation = presentationFor(
+        clip.presentation,
+        kit.colors,
+        clip.autoZooms
+      )
       const shots: TimedShot[] = clip.markers.flatMap((marker) => {
         const shot = parseStoredShot(marker.shot)
         return shot ? [{ atMs: marker.atMs, shot }] : []

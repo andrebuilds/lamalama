@@ -13,6 +13,7 @@ import {
   Volume2Icon,
   type LucideIcon,
   VideoIcon,
+  ZoomInIcon,
 } from "lucide-react"
 
 import type { ReleaseIcon } from "../lib/releases"
@@ -31,4 +32,5 @@ export const releaseIcons: Record<ReleaseIcon, LucideIcon> = {
   "shield-check": ShieldCheckIcon,
   users: UsersIcon,
   volume: Volume2Icon,
+  zoom: ZoomInIcon,
 }

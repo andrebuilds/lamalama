@@ -333,6 +333,39 @@ describe.runIf(hasDatabase)("footage actions", () => {
     })
   })
 
+  it("looks for zooms in a clip made before they existed, for editors", async () => {
+    const footageId = await uploaded()
+    expect(await actions.findFootageZooms(footageId)).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    })
+    await db.footage.update({
+      where: { id: footageId },
+      data: { status: "READY", analysisStatus: "READY" },
+    })
+    expect(await actions.findFootageZooms(footageId)).toEqual({
+      ok: true,
+      data: null,
+    })
+    expect(
+      await db.footage.findUniqueOrThrow({ where: { id: footageId } })
+    ).toMatchObject({
+      analysisStatus: "PENDING",
+      autoZooms: { on: true, pending: true, items: [] },
+    })
+    expect(enqueue).toHaveBeenCalledTimes(1)
+
+    await db.membership.updateMany({
+      where: { workspaceId },
+      data: { role: "VIEWER" },
+    })
+    expect(await actions.findFootageZooms(footageId)).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    })
+    expect(enqueue).toHaveBeenCalledTimes(1)
+  })
+
   it("won't analyse a clip that isn't ready, or for viewers", async () => {
     const footageId = await uploaded()
     expect(await actions.analyzeFootageAgain(footageId)).toMatchObject({

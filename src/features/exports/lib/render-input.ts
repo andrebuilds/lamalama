@@ -42,6 +42,7 @@ const footageFields = {
   width: true,
   height: true,
   presentation: true,
+  autoZooms: true,
   videoKey: true,
   posterKey: true,
   cameraKey: true,
@@ -59,6 +60,7 @@ type FootageRow = {
   width: number | null
   height: number | null
   presentation: unknown
+  autoZooms: unknown
   videoKey: string | null
   posterKey: string | null
   cameraKey: string | null
@@ -180,7 +182,11 @@ export async function loadRenderInput(
         }),
         videoWidth: clip.width ?? 1920,
         videoHeight: clip.height ?? 1080,
-        presentation: presentationFor(clip.presentation, colors),
+        presentation: presentationFor(
+          clip.presentation,
+          colors,
+          clip.autoZooms
+        ),
         shots,
         durationMs: clip.durationMs ?? 1,
         transition:

@@ -9,6 +9,7 @@ export type ReleaseIcon =
   | "mail-check"
   | "mic"
   | "webcam"
+  | "zoom"
   | "rocket"
   | "scale"
   | "shield-check"
@@ -37,6 +38,32 @@ export type Release = {
 
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
+  {
+    version: "Zooms",
+    date: "2026-12-27",
+    title: "The camera follows the action",
+    description:
+      "Record your screen and the video already zooms in where something happens, then comes back out. No editing, and no AI key needed.",
+    icon: "zoom",
+    changes: [
+      {
+        type: "new",
+        text: "New recordings open with their zooms in place: on the menu you open, the field you fill in, the dialog that appears. The camera stays out while you scroll or change page.",
+      },
+      {
+        type: "new",
+        text: "Zooms have their own row on the timeline. Drag one to move it or make it longer, press Delete to remove it, or add your own.",
+      },
+      {
+        type: "new",
+        text: "Choose how close the camera goes in the Camera panel: soft, medium or strong for all of them, or each one by itself.",
+      },
+      {
+        type: "improved",
+        text: "Clips you already have, and videos you upload, stay as they are. Turn the zooms on from the Camera panel when you want them.",
+      },
+    ],
+  },
   {
     version: "Webcam",
     date: "2026-12-27",

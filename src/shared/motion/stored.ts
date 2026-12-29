@@ -5,6 +5,7 @@ import {
   type Presentation,
   type Shot,
 } from "./schema"
+import { withAutoZooms } from "./zooms"
 
 /** A stored shot, or null if missing or no longer valid. */
 export function parseStoredShot(value: unknown): Shot | null {
@@ -13,15 +14,20 @@ export function parseStoredShot(value: unknown): Shot | null {
 
 /**
  * The clip's presentation: its own if set, otherwise defaults with the
- * brand kit's colours as the background.
+ * brand kit's colours as the background. `autoZooms` are the zooms found
+ * in it (`footage.autoZooms`), used until someone changes them.
  */
 export function presentationFor(
   stored: unknown,
-  brandColors: { primary?: string; secondary?: string }
+  brandColors: { primary?: string; secondary?: string },
+  autoZooms?: unknown
 ): Presentation {
   const own = presentationSchema.safeParse(stored).data
-  if (own) return own
+  if (own) return withAutoZooms(own, autoZooms)
   const from = brandColors.primary ?? defaultPresentation.background.from
   const to = brandColors.secondary ?? defaultPresentation.background.to
-  return { ...defaultPresentation, background: { kind: "gradient", from, to } }
+  return withAutoZooms(
+    { ...defaultPresentation, background: { kind: "gradient", from, to } },
+    autoZooms
+  )
 }

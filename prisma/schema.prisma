@@ -478,6 +478,9 @@ model Footage {
   // Smart analysis (§7.4b), validated by lib/analysis. Null = not analysed.
   analysis            Json?
   analysisStatus      FootageAnalysisStatus?
+  // Zooms found in the clip, validated by shared/motion. Null = never looked
+  // for (clips made before they existed, until someone asks).
+  autoZooms           Json?
   processedAt         DateTime?
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt

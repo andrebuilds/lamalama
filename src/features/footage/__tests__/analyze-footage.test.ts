@@ -12,6 +12,7 @@ import {
   vi,
 } from "vitest"
 
+import { parseAutoZooms } from "@/shared/motion"
 import { failingModel, modelReturning } from "@/shared/testing/mock-model"
 
 const enqueue = vi.hoisted(() => vi.fn().mockResolvedValue("job-1"))
@@ -79,7 +80,10 @@ describe.runIf(hasStorage)("analyzeFootage job", { timeout: 90_000 }, () => {
   const attempt = { signal: new AbortController().signal, isLastAttempt: false }
 
   /** A READY clip made from the test video, with moments at `marks`. */
-  async function readyClip(marks: number[]) {
+  async function readyClip(
+    marks: number[],
+    source: "RECORDING" | "UPLOAD" = "RECORDING"
+  ) {
     const workspace = await db.workspace.create({ data: { name: "T" } })
     workspaceIds.push(workspace.id)
     const kit = await db.brandKit.create({
@@ -96,7 +100,7 @@ describe.runIf(hasStorage)("analyzeFootage job", { timeout: 90_000 }, () => {
         name: "Demo",
         sizeBytes: 1,
         contentType: "video/mp4",
-        source: "RECORDING",
+        source,
       }
     )
     folders.push(originalKey.slice(0, originalKey.lastIndexOf("/") + 1))
@@ -174,6 +178,35 @@ describe.runIf(hasStorage)("analyzeFootage job", { timeout: 90_000 }, () => {
     // Run again: nothing new to describe, the analysis is reused.
     await analyzeFootage({ footageId }, { ...attempt, model })
     expect(model.doGenerateCalls.length).toBe(calls.length)
+  })
+
+  it("finds the zooms: used at once in a recording, waiting in an upload", async () => {
+    const zoomsOf = async (footageId: string) =>
+      parseAutoZooms(
+        (await db.footage.findUniqueOrThrow({ where: { id: footageId } }))
+          .autoZooms
+      )
+    for (const source of ["RECORDING", "UPLOAD"] as const) {
+      const { footageId } = await readyClip([], source)
+      expect(await zoomsOf(footageId)).toMatchObject({ pending: true })
+      await analyzeFootage({ footageId }, { ...attempt, model: failingModel() })
+      const zooms = await zoomsOf(footageId)
+      expect(zooms).toMatchObject({
+        on: source === "RECORDING",
+        pending: false,
+      })
+      // The blue panel, top right, from 2.5s.
+      expect(zooms!.items).toHaveLength(1)
+      expect(zooms!.items[0]!.startMs).toBeGreaterThan(1500)
+      expect(zooms!.items[0]!.startMs).toBeLessThan(2500)
+      expect(zooms!.items[0]!.x).toBeCloseTo(0.82, 1)
+    }
+
+    // A clip nobody asked about (made before zooms) stays without.
+    const { footageId } = await readyClip([])
+    await db.$executeRaw`UPDATE footage SET "autoZooms" = NULL WHERE id = ${footageId}`
+    await analyzeFootage({ footageId }, { ...attempt, model: failingModel() })
+    expect(await zoomsOf(footageId)).toBeNull()
   })
 
   it("keeps working when the AI fails, and re-describes on request", async () => {

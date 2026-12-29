@@ -169,6 +169,7 @@ export function FootageStage({
       durationMs,
       presentation.intro,
       presentation.graphics,
+      presentation.zooms,
       reduceMotion,
     ]
   )

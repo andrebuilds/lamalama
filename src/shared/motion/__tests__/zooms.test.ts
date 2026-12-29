@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest"
+
+import {
+  defaultPresentation,
+  noZooms,
+  parseAutoZooms,
+  placeZoom,
+  presentationFor,
+  shotsWithZooms,
+  stageCamera,
+  zoomFocus,
+  zoomLevel,
+  type Shot,
+  type ZoomItem,
+} from "../index"
+
+const item = (patch: Partial<ZoomItem> = {}): ZoomItem => ({
+  id: "a",
+  startMs: 2000,
+  endMs: 5000,
+  x: 0.8,
+  y: 0.2,
+  fit: 2.5,
+  zoom: null,
+  ...patch,
+})
+const zooms = (...items: ZoomItem[]) => ({ ...noZooms, items })
+const same = (ms: number) => ms
+const tilted: Shot = {
+  camera: { tilt: 12, turn: 0, roll: 0, zoom: 1, focusX: 0.5, focusY: 0.5 },
+  transitionMs: 500,
+  easing: "smooth",
+  drift: 0,
+}
+
+describe("zoomLevel", () => {
+  it("follows the strength, but never cuts off what it shows", () => {
+    expect(zoomLevel(item(), "soft")).toBeLessThan(zoomLevel(item(), "medium"))
+    expect(zoomLevel(item(), "medium")).toBeLessThan(
+      zoomLevel(item(), "strong")
+    )
+    expect(zoomLevel(item({ fit: 1.5 }), "strong")).toBe(1.5)
+    expect(zoomLevel(item({ zoom: 3 }), "soft")).toBe(3)
+  })
+})
+
+describe("zoomFocus", () => {
+  it("brings a place to the middle, and never leaves the frame", () => {
+    // Zooming about f shows `at` at f + (at − f) × zoom.
+    const lands = (at: number, zoom: number) => {
+      const f = zoomFocus(at, zoom)
+      return f + (at - f) * zoom
+    }
+    expect(lands(0.5, 2)).toBeCloseTo(0.5)
+    expect(lands(0.6, 2)).toBeCloseTo(0.5)
+    expect(zoomFocus(0.99, 1.7)).toBe(1)
+    expect(zoomFocus(0.01, 1.7)).toBe(0)
+    expect(zoomFocus(0.3, 1)).toBe(0.3)
+  })
+})
+
+describe("placeZoom", () => {
+  it("stops at its neighbours, or refuses when there's no room", () => {
+    const items = [item(), item({ id: "b", startMs: 7000, endMs: 9000 })]
+    const moved = placeZoom(
+      items,
+      item({ startMs: 5500, endMs: 8000 }),
+      10_000
+    )!
+    expect(moved.map((z) => [z.id, z.startMs, z.endMs])).toEqual([
+      ["a", 5500, 7000],
+      ["b", 7000, 9000],
+    ])
+    expect(
+      placeZoom(items, item({ id: "c", startMs: 4900, endMs: 5200 }), 10_000)
+    ).toBeNull()
+    expect(
+      placeZoom([], item({ startMs: 9000, endMs: 12_000 }), 10_000)![0]!.endMs
+    ).toBe(10_000)
+  })
+})
+
+describe("shotsWithZooms", () => {
+  it("leaves shots alone without zooms, or with them off", () => {
+    const shots = [{ atMs: 0, shot: tilted }]
+    expect(shotsWithZooms(shots, undefined, same)).toBe(shots)
+    expect(
+      shotsWithZooms(shots, { ...zooms(item()), enabled: false }, same)
+    ).toBe(shots)
+  })
+
+  it("goes in and back out, keeping the shot's angle", () => {
+    const result = shotsWithZooms(
+      [{ atMs: 0, shot: tilted }],
+      zooms(item()),
+      same
+    )
+    expect(result.map((entry) => entry.atMs)).toEqual([0, 2000, 5000])
+    expect(result[1]!.shot.camera).toMatchObject({ tilt: 12, zoom: 1.7 })
+    expect(result[2]!.shot.camera).toEqual(tilted.camera)
+  })
+
+  it("keeps a shot set during a zoom, zoomed in", () => {
+    const result = shotsWithZooms(
+      [{ atMs: 3000, shot: tilted }],
+      zooms(item()),
+      same
+    )
+    expect(result.map((entry) => entry.atMs)).toEqual([2000, 3000, 5000])
+    expect(result[1]!.shot.camera).toMatchObject({ tilt: 12, zoom: 1.7 })
+    expect(result[2]!.shot.camera).toEqual(tilted.camera)
+  })
+
+  it("pans to the next one when they're close", () => {
+    const result = shotsWithZooms(
+      [],
+      zooms(item(), item({ id: "b", startMs: 5000, endMs: 8000, x: 0.1 })),
+      same
+    )
+    expect(result.map((entry) => entry.atMs)).toEqual([2000, 5000, 8000])
+    expect(result.map((entry) => entry.shot.camera.zoom)).toEqual([1.7, 1.7, 1])
+  })
+
+  it("drops a zoom whose footage is cut", () => {
+    const cut = (ms: number) => Math.min(ms, 2000)
+    expect(shotsWithZooms([], zooms(item()), cut)).toEqual([])
+  })
+
+  it("moves the camera in the video", () => {
+    const camera = stageCamera({
+      presentation: { ...defaultPresentation, zooms: zooms(item()) },
+      shots: [],
+      durationMs: 10_000,
+    })
+    expect(camera(1000).zoom).toBeCloseTo(1, 2)
+    expect(camera(4500).zoom).toBeCloseTo(1.7, 1)
+    expect(camera(9000).zoom).toBeCloseTo(1, 1)
+  })
+})
+
+describe("zooms found in a clip", () => {
+  const found = (on: boolean) => ({ version: 1, on, items: [item()] })
+
+  it("are used until someone changes them, if they're on", () => {
+    expect(presentationFor(null, {}, found(true)).zooms?.items).toHaveLength(1)
+    expect(presentationFor(null, {}, found(false)).zooms).toBeUndefined()
+    const own = { ...defaultPresentation, zooms: zooms() }
+    expect(presentationFor(own, {}, found(true)).zooms?.items).toEqual([])
+  })
+
+  it("leave clips without any exactly as they were", () => {
+    expect(JSON.stringify(presentationFor(defaultPresentation, {}, null))).toBe(
+      JSON.stringify(presentationFor(defaultPresentation, {}))
+    )
+    expect(parseAutoZooms({ version: 2 })).toBeNull()
+  })
+})
