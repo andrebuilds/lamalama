@@ -3,6 +3,9 @@ import type { CameraSettings } from "./schema"
 import type { TimedShot } from "./timeline"
 import { zoomFocus, zoomLevel, type ZoomItem, type Zooms } from "./zooms"
 
+/** The longest the camera takes to go in or out. */
+export const maxZoomMoveMs = 2800
+
 /**
  * How long the camera takes to go in or out: slow enough to follow, longer
  * for deeper zooms and longer pans.
@@ -14,7 +17,7 @@ export function zoomMoveMs(from: CameraSettings, to: CameraSettings) {
       ? Math.hypot(to.focusX - from.focusX, to.focusY - from.focusY)
       : 0
   const ms = 1500 + 1000 * zoom + 700 * pan
-  return Math.round(Math.min(2800, ms) / 50) * 50
+  return Math.round(Math.min(maxZoomMoveMs, ms) / 50) * 50
 }
 
 /** Straight on and not zoomed: where it's focused makes no difference. */

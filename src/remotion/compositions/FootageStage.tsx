@@ -52,8 +52,11 @@ import {
 import { toBeats } from "../components/beats"
 import { WebcamBubble } from "../components/WebcamBubble"
 
+/** Frames per second footage is converted to. */
+export const footageFps = 30
+
 /**
- * Frames per second of the stage. Footage is converted to 30fps; the camera,
+ * Frames per second of the stage. Footage plays at `footageFps`; the camera,
  * text and graphics move at twice that, or a slow zoom looks like steps.
  */
 export const stageFps = 60
@@ -61,7 +64,7 @@ export const stageFps = 60
 /** Exports longer than this render at 30fps: they'd take too long. */
 const smoothExportMs = 60_000
 export const exportFps = (durationMs: number) =>
-  durationMs <= smoothExportMs ? stageFps : 30
+  durationMs <= smoothExportMs ? stageFps : footageFps
 
 /** Composition size for each shape, in pixels (what M5 renders). */
 export const stageSizes = {
