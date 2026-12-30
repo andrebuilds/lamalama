@@ -40,15 +40,15 @@ export type Release = {
 export const releases: Release[] = [
   {
     version: "Zooms",
-    date: "2026-12-27",
-    title: "The camera follows the action",
+    date: "2026-12-29",
+    title: "The camera follows your clicks",
     description:
-      "Record your screen and the video already zooms in where something happens, then comes back out. No editing, and no AI key needed.",
+      "Record your screen and the video already zooms in where you click, then glides back out. No editing, and no AI key needed.",
     icon: "zoom",
     changes: [
       {
         type: "new",
-        text: "New recordings open with their zooms in place: on the menu you open, the field you fill in, the dialog that appears. The camera stays out while you scroll or change page.",
+        text: "New recordings open with their zooms in place: on the link you click, the menu you open, the field you fill in. The camera stays out while you scroll.",
       },
       {
         type: "new",

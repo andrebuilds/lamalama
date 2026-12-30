@@ -737,7 +737,7 @@ export function FootageEditor({
     const item: ZoomItem = {
       id: newItemId("z"),
       startMs,
-      endMs: startMs + 3000,
+      endMs: startMs + 4000,
       x: aim?.focusX ?? 0.5,
       y: aim?.focusY ?? 0.5,
       fit: Math.max(1.7, aim?.zoom ?? 0),

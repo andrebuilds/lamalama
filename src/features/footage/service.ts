@@ -193,7 +193,7 @@ export async function saveProcessedFootage(
         // turned on.
         analysisStatus: "PENDING",
         autoZooms: {
-          version: 1,
+          version: 2,
           on: clip.source === "RECORDING",
           pending: true,
           items: [],
@@ -443,7 +443,7 @@ export async function requestZooms(workspaceId: string, footageId: string) {
     data: {
       analysisStatus: "PENDING",
       autoZooms: {
-        version: 1,
+        version: 2,
         on: true,
         pending: true,
         items: [],
@@ -465,7 +465,7 @@ export async function saveAutoZooms(footageId: string, items: ZoomItem[]) {
     where: { id: footageId },
     data: {
       autoZooms: {
-        version: 1,
+        version: 2,
         on: asked.on,
         pending: false,
         items,

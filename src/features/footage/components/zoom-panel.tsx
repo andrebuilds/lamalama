@@ -33,7 +33,7 @@ const strengthLabels: Record<ZoomStrength, string> = {
   strong: "Strong",
 }
 
-/** Zooms on the action: all of them, or the one picked on the timeline. */
+/** Zooms on clicks: all of them, or the one picked on the timeline. */
 export function ZoomPanel({
   zooms,
   found,
@@ -154,7 +154,7 @@ export function ZoomPanel({
     <div className="flex flex-col gap-4">
       <PanelHeading
         title="Zooms"
-        description="The camera goes in where something happens on screen, and comes back out by itself."
+        description="The camera goes in where you click or type, and comes back out by itself."
       />
 
       {searching ? (
@@ -203,14 +203,14 @@ export function ZoomPanel({
             {(current.items.length || available.length) === 1
               ? "zoom"
               : "zooms"}{" "}
-            on the action
+            on your clicks
           </FieldLabel>
         </Field>
       )}
 
       {ready && available.length === 0 && current.items.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          We found nothing small enough to zoom in on. You can add your own.
+          We found no clicks to zoom in on. You can add your own.
         </p>
       )}
 

@@ -4,7 +4,16 @@ import type { CameraSettings, EasingName, Presentation, Shot } from "./schema"
 const flatPose: CameraPose = { ...flatCamera, x: 0, y: 0 }
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
 
-export type TimedShot = { atMs: number; shot: Shot }
+/**
+ * How a move speeds up and slows down. `glide` is for zooms on the action
+ * and isn't offered on shots: it leaves as softly as it lands.
+ */
+export type MoveEasing = EasingName | "glide"
+
+export type TimedShot = {
+  atMs: number
+  shot: Omit<Shot, "easing"> & { easing: MoveEasing }
+}
 
 /**
  * The camera moves on springs (like Screen Studio and Cap), solved in
@@ -16,7 +25,10 @@ export type TimedShot = { atMs: number; shot: Shot }
  * "Move takes" is when the camera has visibly landed (about 98%):
  * - smooth: critically damped, no overshoot, a soft landing;
  * - snappy: quicker off the mark, settles with ~1% overshoot;
- * - linear: constant speed (for mechanical or looping moves).
+ * - linear: constant speed (for mechanical or looping moves);
+ * - glide: not a spring but the smoothest path there is between two rests
+ *   (minimum jerk). A spring is at full speed almost at once, which on a
+ *   zoom nobody asked for feels like a jolt.
  */
 const channels = [
   "tilt",
@@ -53,7 +65,7 @@ type Move = {
   atMs: number
   target: Record<Channel, number>
   durationS: number
-  easing: EasingName
+  easing: MoveEasing
 }
 
 /** One channel `seconds` into a move from (p, v) toward `target`. */
@@ -68,6 +80,22 @@ function step(
     const t = clamp01(seconds / move.durationS)
     const slope = (target - start.p) / move.durationS
     return { p: start.p + (target - start.p) * t, v: t < 1 ? slope : 0 }
+  }
+  if (move.easing === "glide") {
+    // Fifth-degree curve from (p, v) to rest at the target, with no
+    // acceleration at either end.
+    const d = move.durationS
+    const s = clamp01(seconds / d)
+    if (s === 1) return { p: target, v: 0 }
+    const gap = target - start.p
+    const v0 = start.v * d
+    const c3 = 10 * gap - 6 * v0
+    const c4 = -15 * gap + 8 * v0
+    const c5 = 6 * gap - 3 * v0
+    return {
+      p: start.p + s * (v0 + s * s * (c3 + s * (c4 + s * c5))),
+      v: (v0 + s * s * (3 * c3 + s * (4 * c4 + s * 5 * c5))) / d,
+    }
   }
   const { zeta, k } = springs[move.easing]
   const omega = k / move.durationS
