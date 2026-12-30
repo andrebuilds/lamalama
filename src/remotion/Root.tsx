@@ -21,7 +21,12 @@ import { Composition, continueRender, delayRender } from "remotion"
 
 import { defaultClipTransition, defaultPresentation } from "@/shared/motion"
 
-import { framesFor, stageFps, stageSizes } from "./compositions/FootageStage"
+import {
+  exportFps,
+  framesFor,
+  stageFps,
+  stageSizes,
+} from "./compositions/FootageStage"
 import {
   projectDurationMs,
   ProjectStage,
@@ -92,10 +97,15 @@ export function RemotionRoot() {
       width={1920}
       height={1080}
       durationInFrames={1}
-      calculateMetadata={({ props }) => ({
-        ...stageSizes[props.shape],
-        durationInFrames: framesFor(projectDurationMs(props)),
-      })}
+      calculateMetadata={({ props }) => {
+        const durationMs = projectDurationMs(props)
+        const fps = exportFps(durationMs)
+        return {
+          ...stageSizes[props.shape],
+          fps,
+          durationInFrames: framesFor(durationMs, fps),
+        }
+      }}
     />
   )
 }

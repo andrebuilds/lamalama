@@ -222,7 +222,9 @@ export function ExportDialog({
                   <ProgressLabel>
                     {view?.status === "QUEUED"
                       ? "Waiting to start…"
-                      : "Exporting your video…"}
+                      : view?.progress
+                        ? "Exporting your video…"
+                        : "Getting ready: this can take a minute…"}
                   </ProgressLabel>
                   <ProgressValue />
                 </Progress>

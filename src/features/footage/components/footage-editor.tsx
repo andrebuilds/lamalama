@@ -59,6 +59,7 @@ import {
   type GraphicItem,
   noZooms,
   parseAutoZooms,
+  maxZoomMoveMs,
   placeZoom,
   withAutoZooms,
   type ZoomItem,
@@ -149,7 +150,7 @@ import {
 } from "./editor-panels"
 import { MomentsPanel } from "./moments-panel"
 import { MotionStage, stageAspects, type StageAspect } from "./motion-stage"
-import { stageFps } from "@/remotion/compositions/FootageStage"
+import { footageFps, stageFps } from "@/remotion/compositions/FootageStage"
 import { err, type Result } from "@/shared/lib/result"
 import { cn } from "@/shared/lib/utils"
 import { RefreshWhileProcessing } from "./refresh-while-processing"
@@ -704,7 +705,7 @@ export function FootageEditor({
   /** Paused: show the zoom once the camera is there. */
   function showZoom(item: ZoomItem) {
     if (playerRef.current?.isPlaying()) return
-    seek(Math.min(item.startMs + 1400, (item.startMs + item.endMs) / 2))
+    seek(Math.min(item.startMs + maxZoomMoveMs, item.endMs))
   }
   function selectZoom(id: string) {
     const item = presentation.zooms?.items.find((zoom) => zoom.id === id)
@@ -1152,11 +1153,14 @@ export function FootageEditor({
       player.seekTo(0)
     player.play()
   }
+  /** Steps by the recording's frames: the stage has more in between. */
   function stepFrame(frames: number) {
     const player = playerRef.current
     if (!player) return
     player.pause()
-    const frame = Math.max(0, player.getCurrentFrame() + frames)
+    const each = stageFps / footageFps
+    const at = Math.round(player.getCurrentFrame() / each)
+    const frame = Math.max(0, (at + frames) * each)
     player.seekTo(frame)
     setCurrentMs((frame / stageFps) * 1000)
   }
@@ -1753,6 +1757,15 @@ export function FootageEditor({
                     moment={selected}
                     shot={selected ? shotOf(selected) : null}
                     aim={selectedAim}
+                    duringZoom={
+                      selected !== null &&
+                      presentation.zooms?.enabled === true &&
+                      presentation.zooms.items.some(
+                        (zoom) =>
+                          selected.atMs > zoom.startMs - 800 &&
+                          selected.atMs < zoom.endMs
+                      )
+                    }
                     pickingFocus={pickingFocus}
                     onShotChange={(shot, control) =>
                       selected && changeShotFor(selected, shot, control)

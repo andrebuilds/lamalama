@@ -57,14 +57,14 @@ export const zoomRules = {
   /** Nothing before this: people are still getting ready. */
   settleMs: 1200,
   /** The camera leaves this long before the click, to be there for it. */
-  leadMs: 1400,
+  leadMs: 1700,
   /** And stays this long after its last change. */
   holdMs: 1800,
   /** Long enough to go in, look, and not feel like a bounce. */
-  minMs: 2400,
+  minMs: 3000,
   maxMs: 15_000,
   /** With less time than this between two zooms, the camera pans across. */
-  panMs: 2500,
+  panMs: 3000,
   /** Nothing starts this close to the end. */
   tailMs: 1000,
   maxZooms: 60,

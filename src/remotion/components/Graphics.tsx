@@ -18,6 +18,7 @@ import {
   type TextAnimation,
 } from "@/shared/motion"
 
+import { beatsPerSecond, toBeats, useBeat } from "./beats"
 import { SplitText, TextSlide } from "./Layouts"
 import type { Colors, StageFonts } from "./TextLayer"
 
@@ -30,10 +31,10 @@ const easeOutBack = (t: number) => {
   return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
 }
 
-/** 1 while shown, fading in over `inFrames` and out over the last 8. */
-function presence(frame: number, total: number, inFrames = 8) {
+/** 1 while shown, fading in over `inBeats` and out over the last 8. */
+function presence(frame: number, total: number, inBeats = 8) {
   return Math.min(
-    easeOutCubic(frame / inFrames),
+    easeOutCubic(frame / inBeats),
     easeOutCubic((total - frame) / 8)
   )
 }
@@ -120,6 +121,7 @@ export function ScreenGraphics({
   /** The composition's width (focus blur is a % of it). */
   stageWidth: number
 }) {
+  const { fps } = useVideoConfig()
   return (
     <>
       {items.map(({ item, from, frames }) => (
@@ -131,7 +133,7 @@ export function ScreenGraphics({
         >
           <ScreenGraphic
             item={item}
-            frames={frames}
+            frames={toBeats(frames, fps)}
             width={width}
             height={height}
             colors={colors}
@@ -161,7 +163,7 @@ function ScreenGraphic({
   fonts: StageFonts
   stageWidth: number
 }) {
-  const frame = useCurrentFrame()
+  const frame = useBeat()
   const u = w / 100
   const box = {
     x: item.box.x * w,
@@ -570,8 +572,8 @@ export function MagnifierLens({
 const fullStage = (item: GraphicItem) =>
   item.kind === "slide" || item.kind === "end-card"
 
-/** Frames a full-stage card takes to fade in. */
-const cardInFrames = 12
+/** Beats a full-stage card takes to fade in. */
+const cardInBeats = 12
 
 /**
  * Full-stage cards handing straight over to another (a slide, then the
@@ -579,7 +581,8 @@ const cardInFrames = 12
  * in over it. Fading one out while the next fades in let the video flash
  * through between them. Returns each such card's extended length.
  */
-function handOffs(items: Timed[]) {
+function handOffs(items: Timed[], fps: number) {
+  const cardInFrames = Math.round((cardInBeats * fps) / beatsPerSecond)
   const cards = items.filter(({ item }) => fullStage(item))
   const extended = new Map<string, number>()
   for (const card of cards) {
@@ -622,7 +625,8 @@ export function StageGraphics({
   /** The video's text style, for slides and splits. */
   animation: TextAnimation
 }) {
-  const cards = handOffs(items)
+  const { fps } = useVideoConfig()
+  const cards = handOffs(items, fps)
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       {items.map(({ item, from, frames }) => (
@@ -634,7 +638,7 @@ export function StageGraphics({
         >
           <StageGraphicPlaced
             item={item}
-            frames={frames}
+            frames={toBeats(frames, fps)}
             holdOut={cards.has(item.id)}
             colors={colors}
             fonts={fonts}
@@ -765,12 +769,12 @@ function StageGraphic({
   /** Hands over to another full-stage card: no fade out. */
   holdOut?: boolean
 }) {
-  const frame = useCurrentFrame()
+  const frame = useBeat()
   const { width, height } = useVideoConfig()
   const id = placed ? {} : { "data-item-id": item.id }
   const su = Math.min(width, height) / 100
   // The end card closes the ad: it comes in and holds to the last frame.
-  // (It fades in over `cardInFrames`, as `handOffs` expects.)
+  // (It fades in over `cardInBeats`, as `handOffs` expects.)
   const shown =
     item.kind === "end-card"
       ? easeOutCubic(frame / 10)
@@ -985,7 +989,7 @@ function StageGraphic({
           data-item-id={item.id}
           style={{
             background: item.backgroundColor ?? background,
-            opacity: easeOutCubic(frame / cardInFrames),
+            opacity: easeOutCubic(frame / cardInBeats),
             alignItems: "center",
             justifyContent: "center",
             flexDirection: "column",

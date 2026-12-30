@@ -49,10 +49,22 @@ import {
   textColors,
   type StageFonts,
 } from "../components/TextLayer"
+import { toBeats } from "../components/beats"
 import { WebcamBubble } from "../components/WebcamBubble"
 
-/** Frames per second of the stage (footage is converted to 30fps). */
-export const stageFps = 30
+/** Frames per second footage is converted to. */
+export const footageFps = 30
+
+/**
+ * Frames per second of the stage. Footage plays at `footageFps`; the camera,
+ * text and graphics move at twice that, or a slow zoom looks like steps.
+ */
+export const stageFps = 60
+
+/** Exports longer than this render at 30fps: they'd take too long. */
+const smoothExportMs = 60_000
+export const exportFps = (durationMs: number) =>
+  durationMs <= smoothExportMs ? stageFps : footageFps
 
 /** Composition size for each shape, in pixels (what M5 renders). */
 export const stageSizes = {
@@ -62,8 +74,8 @@ export const stageSizes = {
 } as const
 export type StageShape = keyof typeof stageSizes
 
-export const framesFor = (durationMs: number) =>
-  Math.max(1, Math.round((durationMs / 1000) * stageFps))
+export const framesFor = (durationMs: number, fps: number = stageFps) =>
+  Math.max(1, Math.round((durationMs / 1000) * fps))
 
 export type FootageStageProps = {
   videoUrl: string
@@ -259,7 +271,7 @@ export function FootageStage({
     ? []
     : timed.filter(({ item }) => item.kind === "magnifier")
   const stageItems = timed.filter(({ item }) => !isScreenGraphic(item.kind))
-  const adFrames = framesFor(outputDuration(edit, durationMs))
+  const adFrames = framesFor(outputDuration(edit, durationMs), fps)
   const stageBrand = {
     colors,
     fonts,
@@ -537,7 +549,8 @@ function PartLayer({
 }) {
   const filterId = useId().replace(/:/g, "")
   const localFrame = useCurrentFrame()
-  const localMs = (localFrame / stageFps) * 1000
+  const { fps } = useVideoConfig()
+  const localMs = (localFrame / fps) * 1000
   const adFrame = partFrom + localFrame
   const part = { outStartMs: 0, outEndMs: lengthMs, enter, exit }
   const look = partLook(part, localMs, irisAt, unit)
@@ -584,16 +597,15 @@ function PartLayer({
       {magnifiers
         // Mounted a second early, so its copy of the footage is ready.
         .filter(
-          ({ from, frames }) =>
-            adFrame >= from - stageFps && adFrame < from + frames
+          ({ from, frames }) => adFrame >= from - fps && adFrame < from + frames
         )
         .map(({ item, from, frames }) => (
           <div key={item.id} style={{ opacity: adFrame >= from ? 1 : 0 }}>
             <MagnifierLens
               z={screenZ(item)}
               box={item.box}
-              frames={frames}
-              frame={Math.max(0, adFrame - from)}
+              frames={toBeats(frames, fps)}
+              frame={toBeats(Math.max(0, adFrame - from), fps)}
               width={frameWidth}
               height={frameHeight}
               video={
@@ -770,6 +782,7 @@ function PlayerMagnifier({
   frameHeight: number
   video: React.ReactNode
 }) {
+  const { fps } = useVideoConfig()
   const current =
     magnifiers.find((m) => frame >= m.from && frame < m.from + m.frames) ?? null
   const shown = current ?? magnifiers[0]!
@@ -778,8 +791,8 @@ function PlayerMagnifier({
       <MagnifierLens
         z={screenZ(shown.item)}
         box={shown.item.box}
-        frames={shown.frames}
-        frame={current ? frame - current.from : 0}
+        frames={toBeats(shown.frames, fps)}
+        frame={current ? toBeats(frame - current.from, fps) : 0}
         width={frameWidth}
         height={frameHeight}
         video={video}

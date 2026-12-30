@@ -108,8 +108,8 @@ describe("findZooms", () => {
     const [zoom] = zooms
     expect(zoomItemSchema.safeParse(zoom).success).toBe(true)
     // It leaves early enough to be there for the click, and stays a while.
-    expect(zoom!.startMs).toBeGreaterThanOrEqual(3400)
-    expect(zoom!.startMs).toBeLessThanOrEqual(3800)
+    expect(zoom!.startMs).toBeGreaterThanOrEqual(3000)
+    expect(zoom!.startMs).toBeLessThanOrEqual(3600)
     expect(zoom!.endMs).toBeGreaterThanOrEqual(6500)
     expect(zoom!.x).toBeCloseTo(42 / w, 1)
     expect(zoom!.y).toBeCloseTo(43 / h, 1)

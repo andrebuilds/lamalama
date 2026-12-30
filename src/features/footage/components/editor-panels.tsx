@@ -323,6 +323,7 @@ export function ShotPanel({
   moment,
   shot,
   aim,
+  duringZoom = false,
   pickingFocus,
   onShotChange,
   onTogglePick,
@@ -332,6 +333,8 @@ export function ShotPanel({
   shot: Shot | null
   /** Where the action is at this moment, from the analysis. */
   aim: Aim | null
+  /** A zoom is on at this moment: it decides how close the camera is. */
+  duringZoom?: boolean
   pickingFocus: boolean
   onShotChange: (shot: Shot | null, control: string) => void
   onTogglePick: () => void
@@ -369,6 +372,14 @@ export function ShotPanel({
             : "No shot yet: the camera keeps the previous one. Pick one below."
         }
       />
+
+      {duringZoom && (
+        <p className="rounded-lg border bg-muted/50 p-3 text-sm text-muted-foreground">
+          There’s a zoom at this moment, and it decides how close the camera
+          goes. A shot here only changes the angle. To use the shot’s own zoom,
+          remove the one on the timeline.
+        </p>
+      )}
 
       {aim && (
         <button

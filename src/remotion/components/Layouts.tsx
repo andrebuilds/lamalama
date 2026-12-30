@@ -1,4 +1,4 @@
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion"
+import { AbsoluteFill, useVideoConfig } from "remotion"
 
 import {
   readableOn,
@@ -10,6 +10,7 @@ import {
   type TextItem,
 } from "@/shared/motion"
 
+import { beatsPerSecond, useBeat } from "./beats"
 import { AnimatedText, type Colors, type StageFonts } from "./TextLayer"
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
@@ -64,7 +65,7 @@ export function TextSlide({
   /** Hands over to another full-stage card: stay solid to the end. */
   holdOut?: boolean
 }) {
-  const frame = useCurrentFrame()
+  const frame = useBeat()
   const { width, height } = useVideoConfig()
   const su = Math.min(width, height) / 100
   const tall = height > width
@@ -154,18 +155,20 @@ export function SplitText({
   fonts,
   animation,
 }: Omit<LayoutProps, "background">) {
-  const frame = useCurrentFrame()
-  const { width, height, fps } = useVideoConfig()
+  const frame = useBeat()
+  const { width, height } = useVideoConfig()
   const su = Math.min(width, height) / 100
   const { text: area, stacked } = splitAreas({ width, height, side: item.side })
   // Words start when the frame is about halfway into its glide.
   const delay = Math.round(
-    ((Math.min(splitInMs, (frames / fps) * 500) * 0.5) / 1000) * fps
+    ((Math.min(splitInMs, (frames / beatsPerSecond) * 500) * 0.5) / 1000) *
+      beatsPerSecond
   )
   const outFrames = Math.max(
     4,
     Math.round(
-      ((Math.min(splitOutMs, (frames / fps) * 500) * 0.7) / 1000) * fps
+      ((Math.min(splitOutMs, (frames / beatsPerSecond) * 500) * 0.7) / 1000) *
+        beatsPerSecond
     )
   )
   const shown = Math.min(1, easeOutCubic((frames - frame) / outFrames))
