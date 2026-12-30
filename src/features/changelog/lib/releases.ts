@@ -39,6 +39,32 @@ export type Release = {
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
   {
+    version: "Smooth",
+    date: "2026-12-30",
+    title: "Smoother camera moves",
+    description:
+      "Zooms ease in and out instead of jumping, and exports tell you when they're getting ready.",
+    icon: "zoom",
+    changes: [
+      {
+        type: "improved",
+        text: "Zooms take their time: they start softly, land softly and come back the same way.",
+      },
+      {
+        type: "improved",
+        text: "Movement is twice as fluid, at 60 frames a second, in the editor and in exports of up to a minute. Longer videos export at 30, so you don't wait too long.",
+      },
+      {
+        type: "fixed",
+        text: "A shot placed inside a zoom made the camera jerk and stay close. Now the zoom decides how close it goes, and the shot changes the angle.",
+      },
+      {
+        type: "improved",
+        text: "An export that's just starting says it's getting ready, instead of sitting at 0%.",
+      },
+    ],
+  },
+  {
     version: "Zooms",
     date: "2026-12-29",
     title: "The camera follows your clicks",

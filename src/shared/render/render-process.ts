@@ -4,17 +4,17 @@
 //
 // Usage: node --import tsx render-process.ts <job.json>
 // job.json: { props, outputPath }. Prints one JSON line per update:
-// {"progress":0.42} … then {"durationMs":12345}.
+// {"progress":0.42} … then {"durationMs":12345,"timings":{…}}.
 import { readFile } from "node:fs/promises"
 import { availableParallelism } from "node:os"
-import { resolve } from "node:path"
 
-import { bundle } from "@remotion/bundler"
 import {
   ensureBrowser,
   renderMedia,
   selectComposition,
 } from "@remotion/renderer"
+
+import { getBundle } from "./bundle"
 
 /**
  * Limits that keep a render's memory low whatever machine it's on. Left
@@ -36,21 +36,9 @@ async function main() {
     outputPath: string
   }
   await ensureBrowser()
-  // webpack's cache (node_modules/.cache) makes repeat bundles quick.
-  const serveUrl = await bundle({
-    entryPoint: resolve(process.cwd(), "src/remotion/index.ts"),
-    // The app's "@/…" imports.
-    webpackOverride: (config) => ({
-      ...config,
-      resolve: {
-        ...config.resolve,
-        alias: {
-          ...config.resolve?.alias,
-          "@": resolve(process.cwd(), "src"),
-        },
-      },
-    }),
-  })
+  const startedAt = Date.now()
+  const serveUrl = await getBundle()
+  const bundledAt = Date.now()
   // Loading the clips from storage can be slow; frames wait up to a minute.
   const timeoutInMilliseconds = 60_000
   const composition = await selectComposition({
@@ -60,6 +48,8 @@ async function main() {
     timeoutInMilliseconds,
     logLevel: "warn",
   })
+  const openedAt = Date.now()
+  let firstFrameAt = 0
   let sent = -1
   await renderMedia({
     serveUrl,
@@ -83,7 +73,8 @@ async function main() {
     ],
     outputLocation: job.outputPath,
     timeoutInMilliseconds,
-    onProgress: ({ progress }) => {
+    onProgress: ({ progress, renderedFrames }) => {
+      if (renderedFrames > 0) firstFrameAt ||= Date.now()
       // Whole percents only.
       const percent = Math.floor(progress * 100)
       if (percent === sent) return
@@ -93,7 +84,17 @@ async function main() {
     licenseKey: process.env.REMOTION_LICENSE_KEY || null,
     logLevel: "warn",
   })
+  const endedAt = Date.now()
   send({
+    // Where the time went, for the worker's log.
+    timings: {
+      frames: composition.durationInFrames,
+      fps: composition.fps,
+      bundleMs: bundledAt - startedAt,
+      openMs: openedAt - bundledAt,
+      firstFrameMs: firstFrameAt - openedAt,
+      renderMs: endedAt - firstFrameAt,
+    },
     durationMs: Math.round(
       (composition.durationInFrames / composition.fps) * 1000
     ),

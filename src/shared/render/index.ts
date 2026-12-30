@@ -47,7 +47,11 @@ export async function renderVideo(input: {
       )
       let result: { durationMs: number } | null = null
       createInterface({ input: child.stdout }).on("line", (line) => {
-        let message: { progress?: number; durationMs?: number }
+        let message: {
+          progress?: number
+          durationMs?: number
+          timings?: Record<string, number>
+        }
         try {
           message = JSON.parse(line) as typeof message
         } catch {
@@ -55,6 +59,9 @@ export async function renderVideo(input: {
         }
         if (typeof message.progress === "number") {
           input.onProgress?.(message.progress)
+        }
+        if (message.timings) {
+          console.log("[render] %s", JSON.stringify(message.timings))
         }
         if (typeof message.durationMs === "number") {
           result = { durationMs: message.durationMs }

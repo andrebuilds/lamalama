@@ -1753,6 +1753,15 @@ export function FootageEditor({
                     moment={selected}
                     shot={selected ? shotOf(selected) : null}
                     aim={selectedAim}
+                    duringZoom={
+                      selected !== null &&
+                      presentation.zooms?.enabled === true &&
+                      presentation.zooms.items.some(
+                        (zoom) =>
+                          selected.atMs > zoom.startMs - 800 &&
+                          selected.atMs < zoom.endMs
+                      )
+                    }
                     pickingFocus={pickingFocus}
                     onShotChange={(shot, control) =>
                       selected && changeShotFor(selected, shot, control)

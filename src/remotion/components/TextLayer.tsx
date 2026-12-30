@@ -1,10 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react"
-import {
-  AbsoluteFill,
-  Sequence,
-  useCurrentFrame,
-  useVideoConfig,
-} from "remotion"
+import { AbsoluteFill, Sequence, useVideoConfig } from "remotion"
 
 import {
   countNumbers,
@@ -19,6 +14,8 @@ import {
   type TextItem,
   type TextRole,
 } from "@/shared/motion"
+
+import { beatsPerSecond, useBeat } from "./beats"
 
 export type StageFonts = {
   /** CSS font-family for headlines. */
@@ -98,7 +95,7 @@ const roleStyle: Record<
   caption: { size: 3.4, lineHeight: 1.3, tracking: "0", maxWidth: "80%" },
 }
 
-/** Frames each animation takes to come in, for `text`. */
+/** Beats each animation takes to come in, for `text`. */
 function entryFrames(animation: TextAnimation, text: string) {
   const words = plainText(text).split(/\s+/).filter(Boolean).length
   switch (animation) {
@@ -201,15 +198,15 @@ export function TextItemView({
   fonts: StageFonts
   colors: Colors
 }) {
-  const frame = useCurrentFrame()
-  const { fps, width, height } = useVideoConfig()
+  const frame = useBeat()
+  const { width, height } = useVideoConfig()
   const unit = Math.min(width, height) / 100
   const role = roleStyle[item.role]
-  const total = Math.round((item.durationMs / 1000) * fps)
+  const total = (item.durationMs / 1000) * beatsPerSecond
   const entry = entryFrames(animation, item.text)
-  // Out faster than in (about two-thirds), in the last frames.
-  const exitFrames = Math.max(6, Math.round(Math.min(entry, 18) * 0.65))
-  const exitT = easeInCubic((frame - (total - exitFrames)) / exitFrames)
+  // Out faster than in (about two-thirds), in the last beats.
+  const exitBeats = Math.max(6, Math.round(Math.min(entry, 18) * 0.65))
+  const exitT = easeInCubic((frame - (total - exitBeats)) / exitBeats)
   const isHeadline = item.role === "headline"
 
   const translate =

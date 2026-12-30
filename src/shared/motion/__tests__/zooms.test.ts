@@ -100,15 +100,51 @@ describe("shotsWithZooms", () => {
     expect(result[2]!.shot.camera).toEqual(tilted.camera)
   })
 
-  it("keeps a shot set during a zoom, zoomed in", () => {
+  it("turns with a shot set during a zoom, in one move", () => {
     const result = shotsWithZooms(
       [{ atMs: 3000, shot: tilted }],
       zooms(item()),
       same
     )
-    expect(result.map((entry) => entry.atMs)).toEqual([2000, 2000, 3000, 5000])
-    expect(result[2]!.shot.camera).toMatchObject({ tilt: 12, zoom: 1.7 })
-    expect(result[3]!.shot.camera).toEqual(tilted.camera)
+    // Aim, go in already turning, come back to the shot: nothing at 3000.
+    expect(result.map((entry) => entry.atMs)).toEqual([2000, 2000, 5000])
+    expect(result[1]!.shot.camera).toMatchObject({ tilt: 12, zoom: 1.7 })
+    expect(result[2]!.shot.camera).toEqual(tilted.camera)
+  })
+
+  it("never jerks for a shot that pushes in during a zoom", () => {
+    // From a real clip: "Push in" on a moment half a second into a zoom sent
+    // the camera from a glide to full speed, and it never came back out.
+    const pushIn: Shot = {
+      camera: { ...tilted.camera, tilt: 0, zoom: 1.8 },
+      transitionMs: 800,
+      easing: "smooth",
+      drift: 0,
+    }
+    for (const atMs of [1500, 2483, 4000]) {
+      const camera = stageCamera({
+        presentation: { ...defaultPresentation, zooms: zooms(item()) },
+        shots: [{ atMs, shot: pushIn }],
+        durationMs: 12_000,
+      })
+      for (let ms = 0; ms < 11_000; ms += 20) {
+        const speed = Math.abs(
+          Math.log(camera(ms + 20).zoom / camera(ms).zoom) / 0.02
+        )
+        expect(speed).toBeLessThan(0.65)
+      }
+      expect(camera(10_000).zoom).toBeCloseTo(1, 2)
+    }
+  })
+
+  it("goes straight to a shot set as the zoom ends", () => {
+    const result = shotsWithZooms(
+      [{ atMs: 5600, shot: tilted }],
+      zooms(item()),
+      same
+    )
+    expect(result.map((entry) => entry.atMs)).toEqual([2000, 2000, 5000])
+    expect(result[2]!.shot.camera).toEqual(tilted.camera)
   })
 
   it("pans to the next one when they're close", () => {
@@ -157,7 +193,7 @@ describe("shotsWithZooms", () => {
       expect(
         Math.abs(Math.log(camera(edge + 1000).zoom / 1.7))
       ).toBeGreaterThan(0.05)
-      expect(speed(edge + 1900)).toBeLessThan(0.02)
+      expect(speed(edge + 2100)).toBeLessThan(0.02)
     }
   })
 
