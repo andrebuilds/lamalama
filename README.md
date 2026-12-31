@@ -110,6 +110,8 @@ LamaLama does the directing for you, right in the browser.
 
 Press **Make it rain** in the dashboard header, or next to the logo on any public page. You're welcome.
 
+Rather have just one? **Play with our llama**, right beside it, calls a 3D llama that walks around the page, grazes and likes to be petted. It's modelled and animated in code: see [art/llama](art/llama/README.md).
+
 ## How it works
 
 LamaLama runs as two Node processes sharing one Postgres database and one S3-compatible bucket.

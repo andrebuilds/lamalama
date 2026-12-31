@@ -1,6 +1,7 @@
 import {
   BookOpenIcon,
   CloudRainIcon,
+  PawPrintIcon,
   CloudUploadIcon,
   CookieIcon,
   KeyRoundIcon,
@@ -21,6 +22,7 @@ import type { ReleaseIcon } from "../lib/releases"
 export const releaseIcons: Record<ReleaseIcon, LucideIcon> = {
   "book-open": BookOpenIcon,
   "cloud-rain": CloudRainIcon,
+  "paw-print": PawPrintIcon,
   "cloud-upload": CloudUploadIcon,
   cookie: CookieIcon,
   "key-round": KeyRoundIcon,

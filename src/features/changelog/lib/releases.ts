@@ -3,6 +3,7 @@
 export type ReleaseIcon =
   | "book-open"
   | "cloud-rain"
+  | "paw-print"
   | "cloud-upload"
   | "cookie"
   | "key-round"
@@ -38,6 +39,24 @@ export type Release = {
 
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
+  {
+    version: "Llama",
+    date: "2026-12-31",
+    title: "Play with our llama",
+    description:
+      "Our llama has come to life, in 3D, and it would like some attention.",
+    icon: "paw-print",
+    changes: [
+      {
+        type: "new",
+        text: "Press Play with our llama at the top of any page, or in the app: it drops in from above, walks around, and stops to eat the grass.",
+      },
+      {
+        type: "new",
+        text: "Stroke it for a cuddle, or pick it up and put it somewhere else. Send the llama home when you need to get back to work.",
+      },
+    ],
+  },
   {
     version: "Smooth",
     date: "2026-12-31",
