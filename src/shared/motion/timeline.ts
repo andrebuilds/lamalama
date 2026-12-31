@@ -251,12 +251,15 @@ export function cameraSpeed(a: CameraPose, b: CameraPose, dtMs: number) {
       Math.abs(b.roll - a.roll)
     ) * perSecond
   const zoom = Math.abs(Math.log(b.zoom) - Math.log(a.zoom)) * perSecond
+  // A new focus moves the picture only as far as it's zoomed: at 1× it
+  // stays put, and blurring it then is a flash out of nowhere.
+  const zoomed = Math.abs(b.zoom - 1)
   const pan =
     Math.max(
       Math.abs(b.x - a.x),
       Math.abs(b.y - a.y),
-      Math.abs(b.focusX - a.focusX),
-      Math.abs(b.focusY - a.focusY)
+      Math.abs(b.focusX - a.focusX) * zoomed,
+      Math.abs(b.focusY - a.focusY) * zoomed
     ) * perSecond
   // 90°/s, a 2.7× zoom per second or a frame-width pan per second ≈ 1.
   return angle / 90 + zoom + pan

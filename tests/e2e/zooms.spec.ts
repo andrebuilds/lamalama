@@ -63,6 +63,39 @@ test("zooms found in a clip: turn on, move, change, remove, undo", async ({
     .toBeGreaterThan(1.9)
   await expectNoViolations(page)
 
+  // With less motion asked for (Windows' animations off), playing still
+  // shows the camera move as it's exported; a switch makes it cut instead.
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const levelsPlayed = async () => {
+    await page.getByRole("button", { name: "Stop", exact: true }).click()
+    await page.getByRole("button", { name: "Play", exact: true }).click()
+    const between = await page.getByTestId("camera-frame").evaluate(
+      (el) =>
+        new Promise<number>((resolve) => {
+          const seen = new Set<number>()
+          const look = () => {
+            const scale = Number(
+              /scale\(([\d.]+)\)/.exec((el as HTMLElement).style.transform)?.[1]
+            )
+            if (scale > 1.05 && scale < 2) seen.add(scale)
+            if (scale >= 2) resolve(seen.size)
+            else requestAnimationFrame(look)
+          }
+          look()
+        })
+    )
+    await page.getByRole("button", { name: "Pause", exact: true }).click()
+    return between
+  }
+  expect(await levelsPlayed()).toBeGreaterThan(5)
+  const still = page.getByRole("button", { name: "Preview without movement" })
+  await still.click()
+  expect(await levelsPlayed()).toBe(0)
+  await expectNoViolations(page)
+  await still.click()
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await expect(still).toHaveCount(0)
+
   // Dragging its end makes it longer; arrow keys move it.
   const before = (await zooms.boundingBox())!
   const middle = before.y + before.height / 2

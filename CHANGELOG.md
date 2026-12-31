@@ -32,6 +32,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The previews of clips and projects play the camera's moves even when the system asks for less motion (Windows with its animations off): they cut from shot to shot, so zooms looked broken while the export was fine. A switch next to the player, shown only then, brings the cuts back.
+- A one-frame flash of motion blur as a zoom starts: aiming the camera while it isn't zoomed in counted as a fast pan.
 - A shot that pushes in during an automatic zoom no longer starts a second move on top of it: the camera jerked to full speed and never came back out.
 - Stretches where someone talks over a screen that doesn't move no longer count as still, so "Direct with AI" and "Still stretches" don't cut or speed up the voice. Clips analysed before this keep their old result.
 - Clips keep their sound: it was dropped on upload and again on export. The editor's preview and exports play it, faded over transitions. Clips uploaded before this have to be uploaded again.

@@ -122,6 +122,17 @@ describe("cameraTimeline", () => {
 })
 
 describe("cameraSpeed", () => {
+  it("doesn't count a new focus while there's no zoom: nothing moves", async () => {
+    const { cameraSpeed } = await import("../timeline")
+    const { flatPose } = await import("../stage")
+    const aimed = { ...flatPose, zoom: 1, focusX: 0.1, focusY: 0 }
+    expect(cameraSpeed({ ...flatPose, zoom: 1 }, aimed, 1000 / 60)).toBe(0)
+    // Zoomed in, the same change is a pan across the screen.
+    expect(
+      cameraSpeed({ ...flatPose, zoom: 2 }, { ...aimed, zoom: 2 }, 1000)
+    ).toBeCloseTo(0.5, 5)
+  })
+
   it("is 0 when still and grows with angle, zoom and pan speed", async () => {
     const { cameraSpeed } = await import("../timeline")
     const still = { ...flatCamera, x: 0, y: 0 }

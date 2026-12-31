@@ -72,6 +72,7 @@ import { Separator } from "@/shared/ui/separator"
 import { Spinner } from "@/shared/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs"
 import { useFullscreen, useSpaceToPlay } from "@/shared/hooks/use-player-keys"
+import { usePreviewMotion } from "@/shared/hooks/use-preview-motion"
 import { ConflictDialog } from "@/shared/ui/conflict-dialog"
 import { toast } from "@/shared/ui/toast"
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group"
@@ -118,6 +119,7 @@ import { LensPanel } from "./lens-panel"
 import { TextPanel, type TextPreset } from "./text-panel"
 import { WebcamPanel } from "./webcam-panel"
 import { ZoomPanel } from "./zoom-panel"
+import { StillPreviewToggle } from "./still-preview-toggle"
 import { DeleteClipButton } from "./delete-clip-button"
 import { FullscreenControls } from "./fullscreen-controls"
 import {
@@ -200,13 +202,6 @@ const webcamTool = {
   icon: CircleUserRoundIcon,
 }
 
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia("(prefers-reduced-motion: reduce)")
-  query.addEventListener("change", onChange)
-  return () => query.removeEventListener("change", onChange)
-}
-const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
 const noSubscribe = () => () => {}
 
@@ -374,11 +369,7 @@ export function FootageEditor({
     "none"
   )
   const conflicted = useRef(false)
-  const reduceMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    prefersReducedMotion,
-    () => false
-  )
+  const motion = usePreviewMotion()
   const mac = useSyncExternalStore(noSubscribe, isMac, () => true)
   const undoKey = mac ? "⌘Z" : "Ctrl+Z"
   const redoKey = mac ? "⇧⌘Z" : "Ctrl+Y"
@@ -1868,7 +1859,7 @@ export function FootageEditor({
               videoWidth={clip.width ?? 1920}
               videoHeight={clip.height ?? 1080}
               aspect={aspect}
-              reduceMotion={reduceMotion}
+              reduceMotion={motion.still}
               pickingFocus={
                 pickingFocus || pickingGraphic !== null || pickingZoom !== null
               }
@@ -1947,11 +1938,7 @@ export function FootageEditor({
                 {rate < 0 ? `◀ ${Math.abs(rate)}×` : `${rate}× ▶`}
               </span>
             )}
-            {reduceMotion && (
-              <span className="text-xs text-muted-foreground">
-                Reduced motion: the preview cuts between shots.
-              </span>
-            )}
+            <StillPreviewToggle motion={motion} />
             <Button
               type="button"
               variant="outline"
