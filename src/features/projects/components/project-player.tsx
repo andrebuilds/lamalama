@@ -15,6 +15,7 @@ import {
   formatTimecode,
   FullscreenControls,
   stageAspects,
+  StillPreviewToggle,
   type StageAspect,
 } from "@/features/footage/client"
 import {
@@ -28,19 +29,13 @@ import {
   type ProjectStageProps,
 } from "@/remotion/compositions/ProjectStage"
 import { useFullscreen, useSpaceToPlay } from "@/shared/hooks/use-player-keys"
+import { usePreviewMotion } from "@/shared/hooks/use-preview-motion"
 import { cn } from "@/shared/lib/utils"
 import { Button } from "@/shared/ui/button"
 import { Slider } from "@/shared/ui/slider"
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group"
 
 const noSubscribe = () => () => {}
-const subscribeReducedMotion = (onChange: () => void) => {
-  const query = window.matchMedia("(prefers-reduced-motion: reduce)")
-  query.addEventListener("change", onChange)
-  return () => query.removeEventListener("change", onChange)
-}
-const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /**
  * The whole project playing: every clip with its own edit, joined by the
@@ -65,11 +60,8 @@ export function ProjectPlayer({
   const [isPlaying, setPlaying] = useState(false)
   const [currentMs, setCurrentMs] = useState(0)
   const lastFrame = useRef(0)
-  const reduceMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    prefersReducedMotion,
-    () => false
-  )
+  const motion = usePreviewMotion()
+  const reduceMotion = motion.still
   // Read only after hydration (the server can't know).
   const hydrated = useSyncExternalStore(
     noSubscribe,
@@ -250,6 +242,7 @@ export function ProjectPlayer({
         >
           {formatTimecode(currentMs)} / {formatTimecode(durationMs)}
         </span>
+        <StillPreviewToggle motion={motion} />
         <Button
           type="button"
           variant="outline"

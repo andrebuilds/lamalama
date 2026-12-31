@@ -40,7 +40,7 @@ export type Release = {
 export const releases: Release[] = [
   {
     version: "Smooth",
-    date: "2026-12-30",
+    date: "2026-12-31",
     title: "Smoother camera moves",
     description:
       "Zooms ease in and out instead of jumping, and exports tell you when they're getting ready.",
@@ -53,6 +53,14 @@ export const releases: Release[] = [
       {
         type: "improved",
         text: "Movement is twice as fluid, at 60 frames a second, in the editor and in exports of up to a minute. Longer videos export at 30, so you don't wait too long.",
+      },
+      {
+        type: "fixed",
+        text: "With your computer's animations turned off, the preview jumped between shots instead of moving. It now plays the movement you'll export; a button next to the player turns it off if you prefer.",
+      },
+      {
+        type: "fixed",
+        text: "The picture no longer blurs for an instant just as a zoom starts.",
       },
       {
         type: "fixed",

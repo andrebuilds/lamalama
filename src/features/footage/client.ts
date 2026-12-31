@@ -2,6 +2,7 @@
 // slices' client components (index.ts also exports server-only queries,
 // which must never reach a browser bundle).
 export { FullscreenControls } from "./components/fullscreen-controls"
+export { StillPreviewToggle } from "./components/still-preview-toggle"
 export { stageAspects, type StageAspect } from "./components/motion-stage"
 export { formatDuration, formatTimecode } from "./lib/format"
 export { stageFontsFor } from "./lib/stage-fonts"
