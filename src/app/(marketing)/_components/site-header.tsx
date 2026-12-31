@@ -7,6 +7,7 @@ import { LinkButton } from "@/shared/ui/link-button"
 import { Logo } from "@/shared/ui/logo"
 import { Separator } from "@/shared/ui/separator"
 
+import { PlayWithLlama } from "../../_components/llama/play-with-llama"
 import { LlamaRain } from "../../_components/llama-rain"
 import { ResourcesMenu } from "./resources-menu"
 
@@ -31,6 +32,7 @@ export async function SiteHeader() {
             orientation="vertical"
             className="mx-2 sm:mx-3 data-vertical:h-5 data-vertical:self-auto"
           />
+          <PlayWithLlama />
           <LlamaRain />
           <ResourcesMenu />
         </div>

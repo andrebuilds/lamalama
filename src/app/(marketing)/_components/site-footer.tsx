@@ -38,7 +38,7 @@ export async function SiteFooter() {
   }
 
   return (
-    <footer className="border-t bg-background">
+    <footer data-llama-ground className="border-t bg-background">
       <div className="mx-auto flex max-w-5xl flex-col gap-2 px-6 py-2.5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-8">
         <p className="flex items-center gap-2">
           <Logo className="size-6" />

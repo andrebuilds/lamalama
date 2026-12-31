@@ -6,6 +6,7 @@ import { Separator } from "@/shared/ui/separator"
 import { SidebarTrigger } from "@/shared/ui/sidebar"
 import { ThemeToggle } from "@/shared/ui/theme-toggle"
 
+import { PlayWithLlama } from "../../_components/llama/play-with-llama"
 import { LlamaRain } from "../../_components/llama-rain"
 import { titleFor } from "./nav-config"
 
@@ -23,6 +24,7 @@ export function AppHeader({ actions }: { actions?: React.ReactNode }) {
       />
       <span className="text-sm font-medium">{titleFor(pathname)}</span>
       <div className="ml-auto flex items-center gap-1">
+        <PlayWithLlama />
         <LlamaRain />
         <Separator
           orientation="vertical"

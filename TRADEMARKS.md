@@ -8,7 +8,7 @@ This policy is meant to be simple and friendly. If you're unsure whether somethi
 
 - The name **LamaLama** and the domain **lamalama.video**.
 - The logo: `public/logo.png`, `public/logo-512.png`, `public/logo_no_background.png`, the icons in `public/favicon/` and `src/app/favicon.ico`.
-- The llama illustrations and mascots: the numbered images in `public/` (for example `01-single-standing.png`) and the avatars in `public/user-avatar/`.
+- The llama illustrations and mascots: the numbered images in `public/` (for example `01-single-standing.png`), the avatars in `public/user-avatar/`, and the 3D llama: its frames in `public/llama/` and its Blender sources in `art/llama/`.
 - Product screenshots and recordings in `public/` (`Screenshot-prodotto.png`, `gif-prodotto.gif`, `og-image.png`).
 
 Unless stated otherwise, these files are © 2026 Andrea D'Ambrosio, all rights reserved, and are **not** licensed under the AGPL-3.0.

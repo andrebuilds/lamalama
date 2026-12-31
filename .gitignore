@@ -47,3 +47,8 @@ next-env.d.ts
 # private notes, not published
 /ROADMAP.private.md
 
+
+# Rendered frames of the 3D llama (art/llama)
+/art/llama/frames/
+/art/llama/venv/
+__pycache__/
