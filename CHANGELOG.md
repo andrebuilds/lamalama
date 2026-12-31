@@ -44,6 +44,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
+- `ws` 8.23.4 (an override, as Remotion pins 8.23.0) and `minimatch` 11.0.31, for denial-of-service advisories. Remotion only uses `ws` to talk to its own browser on the worker.
 - A failed export no longer writes the clips' signed storage links to the logs.
 - Fixes for the open code-scanning alerts: values from requests are cleaned before they reach a log line (`logValue`: no line breaks, at most 200 characters), and the admin switches name their database field explicitly instead of looking it up by key. CodeQL flagged both; the inputs were already validated, so neither was exploitable.
 - The Python tools of the workflows (actionlint, PyYAML) are installed by hash from `.github/requirements`, which Dependabot keeps up to date.
