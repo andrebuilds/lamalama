@@ -97,11 +97,21 @@ describe.runIf(hasDatabase)("newsletter list", () => {
           select: { email: true },
         })
       ).map((row) => row.email)
-    const later = (ms: number) => new Date(Date.now() + ms + 60_000)
+    // Older rows, not a later clock: that would also clear away what other
+    // tests, running at the same time, have in the database.
+    const ago = (ms: number) => new Date(Date.now() - ms - 60_000)
 
-    await purgeExpiredData(later(newsletterRetention.pendingMs))
+    await db.newsletterSubscriber.update({
+      where: { email: stale! },
+      data: { requestedAt: ago(newsletterRetention.pendingMs) },
+    })
+    await purgeExpiredData()
     expect((await left()).sort()).toEqual([gone, kept].sort())
-    await purgeExpiredData(later(newsletterRetention.leftMs))
+    await db.newsletterSubscriber.update({
+      where: { email: gone! },
+      data: { unsubscribedAt: ago(newsletterRetention.leftMs) },
+    })
+    await purgeExpiredData()
     expect(await left()).toEqual([kept])
   })
 })
