@@ -10,8 +10,8 @@ from PIL import Image
 HERE = Path(__file__).parent
 REPO = HERE.parent.parent
 OUT = REPO / "public/llama"
-SIZE = (405, 360)  # what a 540x480 frame is stored at
-FPS = {"walk": 30, "idle": 10, "graze-down": 15, "graze": 13, "pet-in": 15, "pet": 20, "fall": 20, "land": 24}
+SIZE = (540, 480)  # as rendered: the site shows it up to 280px tall, twice that on sharp screens
+FPS = {"walk": 30, "idle": 10, "graze-down": 15, "graze": 13, "pet-in": 15, "pet": 20, "fall": 20, "land": 24, "turn": 21}
 # The wool renders a little grey: lift it, the pages are near white.
 LIFT = [min(255, round(255 * (1.085 * (i / 255) ** 0.80))) for i in range(256)]
 
@@ -22,7 +22,7 @@ for name, fps in FPS.items():
     for path in sorted(glob.glob(str(HERE / "frames" / name / "*.png"))):
         r, g, b, a = Image.open(path).convert("RGBA").split()
         im = Image.merge("RGBA", (r.point(LIFT), g.point(LIFT), b.point(LIFT), a))
-        frames.append(im.resize(SIZE, Image.LANCZOS))
+        frames.append(im if im.size == SIZE else im.resize(SIZE, Image.LANCZOS))
     boxes = [f.getbbox() for f in frames]
     x, y = min(b[0] for b in boxes), min(b[1] for b in boxes)
     w, h = max(b[2] for b in boxes) - x, max(b[3] for b in boxes) - y
@@ -30,7 +30,7 @@ for name, fps in FPS.items():
     sheet = Image.new("RGBA", (columns * w, math.ceil(len(frames) / columns) * h))
     for i, f in enumerate(frames):
         sheet.paste(f.crop((x, y, x + w, y + h)), (i % columns * w, i // columns * h))
-    sheet.save(OUT / f"{name}.webp", quality=80, method=6, alpha_quality=90)
+    sheet.save(OUT / f"{name}.webp", quality=76, method=6, alpha_quality=90)
     clips[name] = dict(frames=len(frames), fps=fps, columns=columns, x=x, y=y, width=w, height=h)
 
 grass = Image.new("RGBA", (560, 84))

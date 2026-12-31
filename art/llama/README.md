@@ -10,7 +10,7 @@ The llama of "Play with our llama", modelled and animated from code with [Blende
 ```bash
 python3.13 -m venv venv && venv/bin/pip install bpy pillow
 venv/bin/python anim.py test   # a few poses, quickly, in frames/test
-venv/bin/python anim.py walk idle graze-down graze pet-in pet fall land
+venv/bin/python anim.py walk idle graze-down graze pet-in pet fall land turn
 venv/bin/python grass.py
 venv/bin/python pack.py
 ```

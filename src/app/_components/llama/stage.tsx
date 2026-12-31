@@ -20,8 +20,8 @@ import { clips, frameSize, type ClipName } from "./clips"
 
 /** The size the frames were drawn at; `scale` is measured against it. */
 const drawn = { width: 540, height: 480 }
-/** In a frame: the middle of the body, and the ground under the hooves. */
-const body = { x: 335 / drawn.width, y: 470 / drawn.height }
+/** In a frame: the point it turns on, and the ground under the hooves. */
+const body = { x: 340 / drawn.width, y: 470 / drawn.height }
 const grass = { width: 140, height: 84 }
 
 export type LlamaSheets = Record<ClipName, HTMLImageElement>
@@ -58,7 +58,10 @@ function groundLevel() {
 
 const measure = (): World => ({
   width: document.documentElement.clientWidth,
-  scale: (window.innerWidth < 640 ? 150 : 200) / drawn.height,
+  // As tall as the llamas drawn on the home page, where they fit.
+  scale:
+    (window.innerWidth < 640 ? 200 : window.innerWidth < 1024 ? 240 : 280) /
+    drawn.height,
 })
 
 /**
@@ -101,10 +104,8 @@ export function LlamaStage({
     let shown = ""
     let last = performance.now()
     let nextHeart = 0
-    let turn = 0 // -1 to 1: the way it's drawn, catching up with `facing`
     let request = 0
     llama.current = startLlama(world, ground + 60)
-    turn = llama.current.facing
 
     const resize = () => {
       world = measure()
@@ -167,7 +168,7 @@ export function LlamaStage({
       holder.style.width = `${width}px`
       holder.style.height = `${height}px`
       holder.style.transformOrigin = `${body.x * 100}% 100%`
-      holder.style.transform = `translate(${now.x - width * body.x}px, ${ground - height * body.y - now.lift}px) scaleX(${-turn})`
+      holder.style.transform = `translate(${now.x - width * body.x}px, ${ground - height * body.y - now.lift}px) scaleX(${-now.facing})`
       touch.current!.dataset.pose = isGrazing(now) ? "grazing" : "standing"
 
       const near = Math.max(0.3, 1 - now.lift / 500)
@@ -196,7 +197,6 @@ export function LlamaStage({
       const now = stepLlama(llama.current!, seconds, world)
       llama.current = now
       box.dataset.mode = now.mode
-      turn += (now.facing - turn) * Math.min(1, seconds * 14)
       if (now.mode === "pet" && time > nextHeart) {
         nextHeart = time + 320
         heart()

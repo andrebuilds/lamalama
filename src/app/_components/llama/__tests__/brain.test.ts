@@ -93,11 +93,31 @@ describe("the llama", () => {
           expect(Math.sign(l.x - last.x)).toBe(l.facing)
         }
         if (l.mode === "graze") {
-          expect(l.tuft?.x).toBeCloseTo(l.x + l.facing * 246 * world.scale, 0)
+          expect(l.tuft?.x).toBeCloseTo(l.x + l.facing * 251 * world.scale, 0)
         }
         last = l
       },
     })
+  })
+
+  it("turns round before it goes the other way", () => {
+    let last: Llama | null = null
+    let turns = 0
+    live(startLlama(world, 500, dice(3)), 240, {
+      random: dice(3),
+      look: (l) => {
+        if (last && l.facing !== last.facing) {
+          turns++
+          expect(last.mode).toBe("turn")
+          expect(l.mode).not.toBe("turn")
+        }
+        if (last?.mode === "turn" && l.mode === "turn") {
+          expect(l.x).toBe(last.x)
+        }
+        last = l
+      },
+    })
+    expect(turns).toBeGreaterThan(3)
   })
 
   it("leaves less and less grass, then none", () => {
@@ -131,19 +151,25 @@ describe("the llama", () => {
     expect(live(dropped, 0.7)).toMatchObject({ mode: "land", lift: 0 })
   })
 
-  it.each(["fall", "land", "idle", "walk", "graze", "pet", "held"] as const)(
-    "goes home when told to, even during: %s",
-    (mode) => {
-      let llama = startLlama(world, 500, dice(3))
-      if (mode === "pet") {
-        llama = live(petLlama(until(llama, "idle", dice(3)), 9), 1)
-      } else if (mode === "held") {
-        llama = dragLlama(liftLlama(until(llama, "idle")), 600, 200, world)
-      } else {
-        llama = until(llama, mode, dice(3))
-      }
-      expect(llama.mode).toBe(mode)
-      expect(live(sendLlamaHome(llama), 14).mode).toBe("gone")
+  it.each([
+    "fall",
+    "land",
+    "idle",
+    "walk",
+    "turn",
+    "graze",
+    "pet",
+    "held",
+  ] as const)("goes home when told to, even during: %s", (mode) => {
+    let llama = startLlama(world, 500, dice(3))
+    if (mode === "pet") {
+      llama = live(petLlama(until(llama, "idle", dice(3)), 9), 1)
+    } else if (mode === "held") {
+      llama = dragLlama(liftLlama(until(llama, "idle")), 600, 200, world)
+    } else {
+      llama = until(llama, mode, dice(3))
     }
-  )
+    expect(llama.mode).toBe(mode)
+    expect(live(sendLlamaHome(llama), 14).mode).toBe("gone")
+  })
 })

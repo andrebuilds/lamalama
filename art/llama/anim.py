@@ -98,6 +98,7 @@ def pose(pitch=0, yaw=0, roll=0, head=(0,0,0), ear=(0,0,0), tail=(0,0), breath=0
 
 # ---------------------------------------------------------------- moves
 TAU = 2*math.pi
+YAW = 68                                                  # how far from facing you: a little short of a profile
 def foot(u, stride=.25, lift=.15, stance=.62):
     """One hoof through a step: back along the ground, then forward in the air."""
     u %= 1
@@ -137,14 +138,25 @@ def land(t):
     q = math.exp(-5.5*t)*math.cos(TAU*1.7*t); sh = math.sin(TAU*4.2*t)*ss((t-.32)/.1)*ss((.95-t)/.3)
     return pose(body=(0,0,-.26*max(-.12,q)), pitch=.42*q, head=(-.25*q,.30*sh,.22*sh), roll=.05*sh, ear=(.05+.7*q,.25*sh,0), tail=(.4*sh,.6*q))
 
-def setup(w=540,h=480,pile=150000,yaw=68):
+def turn(k):
+    """From one side to the other, by way of facing you. The head goes first,
+    the hooves step round. Its last picture is the first one mirrored."""
+    e = float(ss(k)); lead = math.sin(math.pi*k)
+    def step(a, b): u = (k-a)/(b-a); return (0, .13*math.sin(math.pi*u)**1.2 if 0 < u < 1 else 0, 0)
+    P = pose(pitch=.05*lead, yaw=.50*math.sin(math.pi*min(1,k*1.25))*(1-e*.35), roll=.05*lead, head=(-.02*lead,.16*lead,.05*lead), ear=(.05-.12*lead,.12*lead,0),
+        body=(0,0,-.030*lead+.010*math.sin(4*math.pi*k)), sway=(0,.030*math.sin(2*math.pi*k),.05*lead), tail=(-.45*lead,.10*lead), breath=.012,
+        feet=dict(FL=step(.04,.34),BR=step(.18,.48),FR=step(.44,.74),BL=step(.58,.90)))
+    P["turned"] = e; return P
+
+def setup(w=540,h=480,pile=150000):
     B.reset(); root = B.llama(pile,cloth=True); parts = [Part(o) for o in bpy.data.objects if o.type in ("MESH","CURVES")]
     s = bpy.context.scene; wo = bpy.data.worlds.new("W"); s.world = wo; wo.use_nodes = True
     bg = wo.node_tree.nodes["Background"]; bg.inputs[0].default_value = (.80,.86,.95,1); bg.inputs[1].default_value = .42
     B.light("Key",(-3.6,-4.4,5.2),2.0,400,(1,.94,.86)); B.light("Fill",(4.2,-3.2,2.0),3.5,60,(.80,.87,1)); B.light("Rim",(2.6,3.8,4.6),1.8,330,(1,.96,.90)); B.light("Ground",(0,-1,-2.2),5,70,(.9,1,.9))
+    for n in ("Key","Fill","Rim"): l = bpy.data.objects[n]; l["x"] = l.location.x; l["power"] = l.data.energy
     c = bpy.data.objects.new("Cam",bpy.data.cameras.new("Cam")); bpy.context.collection.objects.link(c); s.camera = c
     c.data.type = "ORTHO"; c.data.ortho_scale = 4.12*w/h; t = V((-.60,0,1.93)); c.location = t+V((0,-9,.9)); c.rotation_euler = (t-c.location).to_track_quat("-Z","Y").to_euler()
-    root.rotation_euler.z = -math.radians(yaw)
+    root.rotation_euler.z = -math.radians(YAW)
     s.render.film_transparent = True; s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGBA"
     s.render.resolution_x = w; s.render.resolution_y = h; s.render.engine = "CYCLES"; s.cycles.samples = 20; s.cycles.use_denoising = True; s.cycles.max_bounces = 7
     s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"
@@ -152,6 +164,11 @@ def setup(w=540,h=480,pile=150000,yaw=68):
 
 def shoot(parts, P, path):
     for p in parts: p.pose(P)
+    # Turning: the lights swing across too (dimmer when they're straight in front), because the site mirrors the
+    # pictures (light and all) for the llama that looks right.
+    k = P.get("turned",0); bpy.data.objects["Llama"].rotation_euler.z = -math.radians(YAW*(1-2*k))
+    for n in ("Key","Fill","Rim"):
+        l = bpy.data.objects[n]; l.data.energy = l["power"]*(1-(.45 if n != "Rim" else 0)*4*k*(1-k)); l.location.x = l["x"]*(1-2*k); l.rotation_euler = (V((0,0,1.8))-l.location).to_track_quat("-Z","Y").to_euler()
     bpy.context.scene.render.filepath = path; bpy.ops.render.render(write_still=True)
 
 CLIPS = {
@@ -162,6 +179,7 @@ CLIPS = {
     "pet-in": [lambda i=i: pet(float(ss((i+1)/9)),0) for i in range(9)],
     "pet":   [lambda i=i: pet(1,i/22) for i in range(22)],
     "fall":  [lambda i=i: fall(i/12) for i in range(12)],
+    "turn":  [lambda i=i: turn((i+1)/18) for i in range(18)],
     "land":  [lambda i=i: land(i/22) for i in range(22)],
 }
 if __name__ == "__main__":

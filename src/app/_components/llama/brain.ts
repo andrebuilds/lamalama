@@ -14,6 +14,7 @@ export type Mode =
   | "land"
   | "idle"
   | "walk"
+  | "turn"
   | "graze-down"
   | "graze"
   | "graze-up"
@@ -46,6 +47,8 @@ export type Llama = {
   /** The frames look left; 1 means mirrored. */
   facing: -1 | 1
   goal: number | null
+  /** What it does once it has turned round. */
+  next: "walk" | "leave"
   tuft: Tuft | null
   /** Seconds of cuddles left. */
   cuddles: number
@@ -61,7 +64,7 @@ const pace = 109
 const homePace = 2.2
 const grazeSeconds = 4.6
 /** From the middle of the body to the nose, when it's in the grass. */
-const reach = 246
+const reach = 251
 /** Half of what it takes up, standing. */
 const half = 175
 
@@ -81,6 +84,7 @@ export function startLlama(
     speed: 0,
     facing: random() < 0.5 ? -1 : 1,
     goal: null,
+    next: "walk",
     tuft: null,
     cuddles: 0,
     goingHome: false,
@@ -96,14 +100,15 @@ function inside(world: World, x: number) {
 
 const enter = (llama: Llama, mode: Mode): Llama => ({ ...llama, mode, time: 0 })
 
+/** Sets off that way, turning round first if it's looking the other way. */
+const setOff = (llama: Llama, next: Llama["next"], way: -1 | 1): Llama =>
+  way === llama.facing ? enter(llama, next) : { ...enter(llama, "turn"), next }
+
 /** Standing with nothing to do: home, cuddles, or a rest before what's next. */
 function settle(llama: Llama, world: World, random: Random): Llama {
   if (llama.goingHome) {
-    return {
-      ...enter(llama, "leave"),
-      goal: null,
-      facing: llama.x < world.width / 2 ? -1 : 1,
-    }
+    const way = llama.x < world.width / 2 ? -1 : 1
+    return setOff({ ...llama, goal: null }, "leave", way)
   }
   if (llama.cuddles > 0) return enter(llama, "pet-in")
   return { ...enter(llama, "idle"), goal: null, rest: 1.4 + random() * 2.6 }
@@ -124,23 +129,16 @@ function decide(llama: Llama, world: World, random: Random): Llama {
     const side = sides[0]
     if (side) {
       const x = llama.x + side * steps
-      return {
-        ...enter(llama, "walk"),
-        facing: side,
-        goal: x - side * reach * scale,
-        tuft: { x, grown: 0, bites: 0 },
-      }
+      const goal = x - side * reach * scale
+      const tuft = { x, grown: 0, bites: 0 }
+      return setOff({ ...llama, goal, tuft }, "walk", side)
     }
   }
   const goal = inside(world, world.width * random())
   if (mood > 0.88 || Math.abs(goal - llama.x) < 60 * scale) {
     return settle(llama, world, random)
   }
-  return {
-    ...enter(llama, "walk"),
-    goal,
-    facing: goal < llama.x ? -1 : 1,
-  }
+  return setOff({ ...llama, goal }, "walk", goal < llama.x ? -1 : 1)
 }
 
 export function stepLlama(
@@ -185,6 +183,13 @@ export function stepLlama(
         ? enter(llama, "graze-down")
         : settle(llama, world, random)
     }
+    case "turn":
+      return llama.time < clipLength("turn")
+        ? llama
+        : {
+            ...enter(llama, llama.next),
+            facing: llama.facing === 1 ? -1 : 1,
+          }
     case "graze-down":
       return llama.time < clipLength("graze-down")
         ? llama
@@ -232,7 +237,7 @@ function growTuft(llama: Llama, seconds: number): Tuft | null {
   const { tuft, mode } = llama
   if (!tuft) return null
   const wanted =
-    (mode === "walk" && llama.goal !== null) ||
+    ((mode === "walk" || mode === "turn") && llama.goal !== null) ||
     mode === "graze-down" ||
     mode === "graze"
   const grown = tuft.grown + (wanted ? 1.6 : -2.2) * seconds
@@ -288,6 +293,8 @@ export function llamaFrame(llama: Llama): { clip: ClipName; frame: number } {
       return loop("fall")
     case "land":
       return once("land")
+    case "turn":
+      return once("turn")
     case "walk":
       return loop("walk")
     case "leave":
