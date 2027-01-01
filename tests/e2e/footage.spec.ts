@@ -752,6 +752,7 @@ test("layers: drop items on the timeline, stack them, and move them on the video
     "Camera",
     "Cuts",
     "Text",
+    "Subtitles",
     "Graphics",
     "Lens",
     "Style",
