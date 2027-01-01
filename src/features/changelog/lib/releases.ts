@@ -40,6 +40,36 @@ export type Release = {
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
   {
+    version: "Wardrobe",
+    date: "2027-01-01",
+    title: "Dress up the llama",
+    description:
+      "Our llama got fluffier over the holidays. It also got presents: clothes, and a ball.",
+    icon: "paw-print",
+    changes: [
+      {
+        type: "new",
+        text: "Right-click the llama, or press and hold it on your phone, to see everything it can do. It tells you when you come near.",
+      },
+      {
+        type: "new",
+        text: "Dress it up with hats, glasses, a scarf or a bow tie, in any combination. Out of ideas? Press Surprise me.",
+      },
+      {
+        type: "new",
+        text: "Give it a ball: it runs after it and kicks it back. You can pick the ball up and throw it.",
+      },
+      {
+        type: "new",
+        text: "It dances, jumps for joy and takes naps.",
+      },
+      {
+        type: "improved",
+        text: "A softer, rounder llama, with a thick woolly coat and pink cheeks.",
+      },
+    ],
+  },
+  {
     version: "Llama",
     date: "2026-12-31",
     title: "Play with our llama",
