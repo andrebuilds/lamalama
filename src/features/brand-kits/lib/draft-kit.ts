@@ -1,6 +1,6 @@
 import "server-only"
 
-import { generateStructured, type LanguageModel } from "@/shared/ai"
+import { generateStructured, type AiKey, type LanguageModel } from "@/shared/ai"
 import { AppError, isAppError } from "@/shared/lib/errors"
 import {
   safeFetch,
@@ -80,7 +80,7 @@ export type KitDraft = {
 export async function draftKitFromUrl(
   url: string,
   options: {
-    apiKey?: string
+    aiKey?: AiKey
     model?: LanguageModel
     policy?: NetworkPolicy
   } = {}
@@ -112,7 +112,7 @@ export async function draftKitFromUrl(
       ]
         .filter(Boolean)
         .join("\n\n"),
-      apiKey: options.apiKey,
+      aiKey: options.aiKey,
       model: options.model,
     })
   } catch (error) {

@@ -100,7 +100,7 @@ export default async function WorkspaceSettingsPage() {
           <CardTitle>Members</CardTitle>
           <CardDescription>
             {canManageMembers
-              ? "Invite people to work in this workspace. Editors create and edit; viewers only watch and comment. AI actions run on this workspace’s API key."
+              ? "Invite people to work in this workspace. Editors create and edit; viewers only watch and comment. AI actions run on this workspace’s AI key."
               : "Who can see and edit this workspace."}
           </CardDescription>
         </CardHeader>

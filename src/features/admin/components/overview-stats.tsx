@@ -33,7 +33,7 @@ export function OverviewStats({ overview }: { overview: Overview }) {
     {
       label: "Workspaces",
       value: number.format(overview.workspaces),
-      detail: `${number.format(overview.workspacesWithKey)} with an Anthropic key`,
+      detail: `${number.format(overview.workspacesWithKey)} with an AI key`,
     },
     {
       label: "Ready clips",

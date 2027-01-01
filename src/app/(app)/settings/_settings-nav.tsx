@@ -16,7 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs"
 const tabs = [
   { href: "/settings/profile", label: "Profile", icon: UserIcon },
   { href: "/settings/workspace", label: "Workspace", icon: BuildingIcon },
-  { href: "/settings/api-key", label: "API key", icon: KeyIcon },
+  { href: "/settings/api-key", label: "AI keys", icon: KeyIcon },
   { href: "/settings/emails", label: "Emails", icon: MailIcon },
   { href: "/settings/devices", label: "Devices", icon: LaptopIcon },
 ]

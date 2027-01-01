@@ -171,8 +171,8 @@ function CreateWorkspaceDialog({
         <DialogHeader>
           <DialogTitle>New workspace</DialogTitle>
           <DialogDescription>
-            A separate space with its own brand kits, videos, members and
-            Anthropic API key. You’ll be its owner.
+            A separate space with its own brand kits, videos, members and AI
+            keys. You’ll be its owner.
           </DialogDescription>
         </DialogHeader>
         <form action={formAction} className="flex flex-col gap-4">

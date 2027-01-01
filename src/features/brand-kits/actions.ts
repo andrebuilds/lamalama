@@ -69,7 +69,7 @@ export async function createBrandKitFromUrl(
     })
 
     const draft = await draftKitFromUrl(parsed.data.url, {
-      apiKey: await getWorkspaceAiKey(workspace.id),
+      aiKey: await getWorkspaceAiKey(workspace.id),
     })
     const { id } = await service.createBrandKit(workspace.id, draft.fields)
 

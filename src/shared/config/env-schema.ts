@@ -26,8 +26,8 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().startsWith("re_"),
   EMAIL_FROM: z.string().min(1),
 
-  // AI text through the Vercel AI SDK registry (src/shared/ai). Add a
-  // provider here and in the registry together, with its own key below.
+  // AI text runs on the provider whose key the workspace brings
+  // (src/shared/ai/providers.ts). These two replace the model of one of them.
   AI_TEXT_PROVIDER: z.enum(["anthropic"]),
   AI_TEXT_MODEL: z.string().min(1),
   // BYOK: users bring their own key per workspace. This one is an optional

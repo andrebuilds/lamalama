@@ -112,12 +112,13 @@ export function TermsOfService() {
 
       <h2>6. AI features and your key</h2>
       <p>
-        The AI features run on Anthropic Claude through the API key the
-        workspace adds. Your key, your bill: Anthropic charges its account for
-        the usage, under its own terms, and we are not responsible for those
-        costs. Keep a spending limit on your key. AI output can be wrong,
-        incomplete or similar to other people&apos;s content: review every
-        script and cut before you publish it.
+        The AI features run on the service whose API key the workspace adds
+        (Anthropic, OpenAI, Google Gemini or OpenRouter). Your key, your bill:
+        that service charges your account for the usage, under its own terms,
+        and we are not responsible for those costs. Keep a spending limit on
+        your key. AI output can be wrong, incomplete or similar to other
+        people&apos;s content: review every script and cut before you publish
+        it.
       </p>
 
       <h2>7. Share links</h2>

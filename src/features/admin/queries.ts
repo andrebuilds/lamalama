@@ -42,7 +42,7 @@ export async function getOverview(now: Date = new Date()) {
     db.user.count({ where: { banned: true } }),
     db.workspace.count(),
     db.workspace.count({
-      where: { secrets: { some: { provider: "anthropic" } } },
+      where: { secrets: { some: {} } },
     }),
     db.footage.count({ where: { status: "READY" } }),
     db.export.count({ where: { ...exportsThisMonth, status: "READY" } }),

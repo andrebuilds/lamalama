@@ -49,7 +49,7 @@ describe("generateStructured", () => {
 
   it("resolves the configured model from the registry", async () => {
     const { textModel } = await import("../text")
-    const model = textModel()
+    const model = textModel({ provider: "anthropic", key: "sk-ant-x" })
 
     expect(typeof model === "object" && model.provider).toMatch(/^anthropic/)
   })

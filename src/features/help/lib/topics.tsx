@@ -14,6 +14,7 @@ import {
 import Link from "next/link"
 
 import { clipLimits, userLimits } from "@/shared/config/limits"
+import { aiProviderIds, aiProviders } from "@/shared/ai/providers"
 import { site } from "@/shared/config/site"
 
 export type HelpTopic = {
@@ -63,8 +64,8 @@ export const helpTopics: HelpTopic[] = [
         question: "Does it cost anything?",
         answer: (
           <p>
-            No. {site.name} is free. The AI features run on your own Anthropic
-            API key, so Anthropic bills you directly for what the AI uses (see{" "}
+            No. {site.name} is free. The AI features run on your own key, so the
+            service it comes from bills you directly for what the AI uses (see{" "}
             <a href="#ai-key">Your AI key</a>). Every manual tool works without
             a key.
           </p>
@@ -427,8 +428,8 @@ export const helpTopics: HelpTopic[] = [
               workspace. Each workspace has one.
             </li>
             <li>
-              <strong>Admin</strong>: everything else, including members, the
-              API key and the workspace name.
+              <strong>Admin</strong>: everything else, including members, the AI
+              keys and the workspace name.
             </li>
             <li>
               <strong>Editor</strong>: brand kits, footage, videos, AI and
@@ -449,17 +450,17 @@ export const helpTopics: HelpTopic[] = [
   {
     id: "ai-key",
     title: "Your AI key",
-    summary: "Turn on the AI features with your Anthropic key.",
+    summary: "Turn on the AI features with a key from the service you like.",
     icon: KeyRoundIcon,
     articles: [
       {
         question: "Why do I need my own key?",
         answer: (
           <p>
-            {site.name} is free because the AI runs on your own Anthropic
-            account: you pay Anthropic only for what you use, and nobody else
-            spends your budget. Without a key, the AI features stay off and
-            everything else works.
+            {site.name} is free because the AI runs on your own account with an
+            AI service: you pay only for what you use, and nobody else spends
+            your budget. Without a key, the AI features stay off and everything
+            else works.
           </p>
         ),
       },
@@ -467,18 +468,49 @@ export const helpTopics: HelpTopic[] = [
         question: "How do I add it?",
         answer: (
           <p>
-            Create a key in the{" "}
-            <a
-              href="https://console.anthropic.com/settings/keys"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Anthropic Console
-            </a>
-            , then paste it in <strong>Settings → API key</strong>. We check it
-            with Anthropic and store it encrypted (AES-256-GCM). The key belongs
+            Create a key with the service you like, then paste it in{" "}
+            <strong>Settings → AI keys</strong>. We work out whose it is, check
+            it with them and store it encrypted (AES-256-GCM). The key belongs
             to the workspace, so every member with the Use AI permission can run
             the AI features on it.
+          </p>
+        ),
+      },
+      {
+        question: "Which service should I choose?",
+        answer: (
+          <>
+            <p>
+              Any of these runs all the AI features, for about the same price:
+            </p>
+            <ul>
+              {aiProviderIds.map((id) => (
+                <li key={id}>
+                  <a
+                    href={aiProviders[id].keysUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {aiProviders[id].name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p>
+              Automatic subtitles are coming next. They need a service that can
+              transcribe audio: Google Gemini and OpenRouter do it best, OpenAI
+              does it with slightly less precise timing, Anthropic doesn&apos;t.
+            </p>
+          </>
+        ),
+      },
+      {
+        question: "Can I add more than one key?",
+        answer: (
+          <p>
+            Yes, one for each service. The one marked{" "}
+            <strong>Runs your AI editing</strong> does the work: pick another
+            with <strong>Use for AI editing</strong>.
           </p>
         ),
       },

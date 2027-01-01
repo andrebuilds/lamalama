@@ -2,7 +2,7 @@ import "server-only"
 
 import { z } from "zod"
 
-import { generateStructured, type LanguageModel } from "@/shared/ai"
+import { generateStructured, type AiKey, type LanguageModel } from "@/shared/ai"
 import { textAnimationLabels, textAnimations } from "@/shared/motion"
 
 import { formatTimecode } from "./format"
@@ -152,14 +152,14 @@ export async function directEdit(input: {
     tone: string | null
     bannedWords: string[]
   }
-  apiKey?: string
+  aiKey?: AiKey
   model?: LanguageModel
 }) {
   const brand = input.brand
   const output = await generateStructured({
     schema: editPlanSchema,
     system,
-    apiKey: input.apiKey,
+    aiKey: input.aiKey,
     model: input.model,
     prompt: [
       `Brand: ${brand.name.slice(0, 80)}. ${brand.description.slice(0, 200)}`,

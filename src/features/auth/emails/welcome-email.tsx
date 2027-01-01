@@ -133,10 +133,10 @@ export function WelcomeEmail({ name }: { name?: string | null }) {
             ))}
           </Section>
           <Text style={{ ...styles.text, margin: "20px 0" }}>
-            The AI runs on your own Anthropic API key: add it anytime in
-            Settings → API key. You pay Anthropic only for what you use, and a
-            typical video costs a few cents. Working with a team? Invite them to
-            your workspace from Settings.
+            The AI runs on your own key, from Anthropic, OpenAI, Google or
+            OpenRouter: add it anytime in Settings → AI keys. You pay them only
+            for what you use, and a typical video costs a few cents. Working
+            with a team? Invite them to your workspace from Settings.
           </Text>
           <Button href={`${site.url}/dashboard`} style={styles.button}>
             Open {site.name}

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 
 import { findMascot } from "@/features/account"
 import { MaintenanceBanner, MaintenanceNotice } from "@/features/admin"
-import { BYOK_WELCOME_COOKIE, getKeyStatus, hasAiKey } from "@/features/ai-keys"
+import { BYOK_WELCOME_COOKIE, hasAiKey, hasSavedKey } from "@/features/ai-keys"
 import { isAdmin, SignOutMenuItem } from "@/features/auth"
 import {
   can,
@@ -56,7 +56,7 @@ export default async function AppLayout({
   // looks at the saved key only, so the dev env fallback doesn't hide it.
   // The skip cookie counts only for the user who set it.
   const [savedKey, aiReady] = await Promise.all([
-    getKeyStatus(workspace.id),
+    hasSavedKey(workspace.id),
     hasAiKey(workspace.id),
   ])
   if (!savedKey && jar.get(BYOK_WELCOME_COOKIE)?.value !== user.id) {
@@ -109,10 +109,7 @@ export default async function AppLayout({
           {!aiReady && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-accent px-6 py-2.5 text-sm text-accent-foreground md:px-8">
               <KeyIcon className="size-4 shrink-0" aria-hidden />
-              <p>
-                AI features are off: this workspace has no Anthropic API key
-                yet.
-              </p>
+              <p>AI features are off: this workspace has no AI key yet.</p>
               {canManageKey ? (
                 <Link
                   href="/settings/api-key"

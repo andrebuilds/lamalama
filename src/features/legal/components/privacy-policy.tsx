@@ -139,12 +139,14 @@ export function PrivacyPolicy() {
 
       <h2>4. AI features</h2>
       <p>
-        LamaLama can analyse your recordings and draft scripts with Anthropic
-        Claude, using the AI key the workspace adds (&quot;bring your own
-        key&quot;). When you use these features, the relevant frames, text and
-        product details are sent to Anthropic under that key and that
-        account&apos;s terms. We don&apos;t send your content to any AI provider
-        without a workspace key, and we don&apos;t use it to train models.
+        LamaLama can analyse your recordings and draft scripts with the AI
+        service the workspace chooses by adding its key (&quot;bring your own
+        key&quot;): Anthropic, OpenAI, Google Gemini or OpenRouter, which passes
+        requests on to the company that runs the model. When you use these
+        features, the relevant frames, text and product details are sent to that
+        service under that key and that account&apos;s terms. We don&apos;t send
+        your content to any AI provider without a workspace key, and we
+        don&apos;t use it to train models.
       </p>
 
       <h2>5. Who else processes your data</h2>
@@ -170,8 +172,8 @@ export function PrivacyPolicy() {
       <p>
         If you sign in with Google or GitHub, that provider processes your data
         as an independent controller under its own privacy policy, and your
-        profile picture loads from its servers. The same applies to Anthropic
-        when a workspace uses its own AI key.
+        profile picture loads from its servers. The same applies to the AI
+        service whose key a workspace uses.
       </p>
       <p>
         Other workspace members see your name, email and picture and the content
