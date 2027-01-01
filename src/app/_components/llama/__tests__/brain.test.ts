@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  askLlama,
   dragLlama,
   dropLlama,
+  hasKicked,
   liftLlama,
   llamaFrame,
   petLlama,
   sendLlamaHome,
   startLlama,
   stepLlama,
+  strokeLlama,
   type Llama,
   type Mode,
   type World,
 } from "../brain"
+import { kickBall, stepBall, tossBall, type Ball } from "../ball"
 import { clips } from "../clips"
 
 const world: World = { width: 1200, scale: 0.45 }
@@ -93,7 +97,7 @@ describe("the llama", () => {
           expect(Math.sign(l.x - last.x)).toBe(l.facing)
         }
         if (l.mode === "graze") {
-          expect(l.tuft?.x).toBeCloseTo(l.x + l.facing * 251 * world.scale, 0)
+          expect(l.tuft?.x).toBeCloseTo(l.x + l.facing * 213 * world.scale, 0)
         }
         last = l
       },
@@ -171,5 +175,125 @@ describe("the llama", () => {
     }
     expect(llama.mode).toBe(mode)
     expect(live(sendLlamaHome(llama), 14).mode).toBe("gone")
+  })
+
+  it.each([
+    ["jump", "jump"],
+    ["dance", "dance"],
+    ["sleep", "sleep"],
+  ] as const)("does what it's asked: %s", (wish, mode) => {
+    for (const busy of ["idle", "walk", "turn", "graze"] as const) {
+      const llama = until(startLlama(world, 500, dice(3)), busy, dice(3))
+      const modes = new Set<Mode>()
+      live(askLlama(llama, wish), 5, { look: (l) => modes.add(l.mode) })
+      expect(modes).toContain(mode)
+    }
+    // And then it goes back to its day.
+    const idle = until(startLlama(world, 500, dice(1)), "idle")
+    const modes = new Set<Mode>()
+    live(askLlama(idle, wish), 60, { look: (l) => modes.add(l.mode) })
+    expect(modes).toContain("walk")
+  })
+
+  it("leaves the ground when it jumps, and comes back to it", () => {
+    let top = 0
+    const idle = until(startLlama(world, 500, dice(1)), "idle")
+    const after = live(askLlama(idle, "jump"), 3, {
+      look: (l) => (top = Math.max(top, l.lift)),
+    })
+    expect(top).toBeGreaterThan(60 * world.scale)
+    expect(after.lift).toBe(0)
+  })
+
+  it("wakes up for a cuddle, and gets up before anything else", () => {
+    const idle = until(startLlama(world, 500, dice(1)), "idle")
+    const asleep = until(askLlama(idle, "sleep"), "sleep")
+    expect(stepLlama(petLlama(asleep, 3), 1 / 60, world).mode).toBe("sleep-out")
+    expect(live(petLlama(asleep, 4), 2.5).mode).toBe("pet")
+    expect(live(askLlama(asleep, "wake"), 0.1).mode).toBe("sleep-out")
+    expect(live(sendLlamaHome(asleep), 16).mode).toBe("gone")
+  })
+
+  /** Both of them on the page, as the stage plays them. */
+  function play(room: World, seconds: number, seed: number, at: number) {
+    const random = dice(seed)
+    let llama = until(startLlama(room, 400, random), "idle", random, room)
+    let ball: Ball = tossBall(at, 0)
+    let kicks = 0
+    for (let i = 0; i < seconds * 60; i++) {
+      const now = stepLlama(llama, 1 / 60, { ...room, ball }, random)
+      ball = stepBall(ball, 1 / 60, room)
+      if (hasKicked(llama, now, { ...room, ball })) {
+        kicks++
+        // The hoof meets it: in front, near, and near the ground.
+        const ahead = (ball.x - now.x) * now.facing
+        if (room.width > 600) expect(ahead).toBeGreaterThan(0)
+        ball = kickBall(ball, now.facing, room, random)
+      }
+      llama = now
+      expect(llama.x).toBeGreaterThanOrEqual(0)
+      expect(llama.x).toBeLessThanOrEqual(room.width)
+    }
+    return kicks
+  }
+
+  it.each([1200, 700, 360])(
+    "goes after the ball and kicks it, on a page %i px wide",
+    (width) => {
+      const room = { width, scale: width < 640 ? 0.42 : 0.5 }
+      for (const seed of [1, 7, 42]) {
+        for (const at of [40, width / 2, width - 40]) {
+          expect(play(room, 60, seed, at)).toBeGreaterThan(3)
+        }
+      }
+    }
+  )
+
+  it("drops everything for a ball that's just been given or thrown", () => {
+    for (const busy of ["idle", "graze", "walk"] as const) {
+      const llama = until(startLlama(world, 500, dice(3)), busy, dice(3))
+      const room = { ...world, ball: tossBall(llama.x < 600 ? 1100 : 100, 0) }
+      const modes = new Set<Mode>()
+      live(askLlama(llama, "play"), 9, { room, look: (l) => modes.add(l.mode) })
+      expect(modes).toContain("kick")
+      expect(modes).not.toContain("graze-down")
+    }
+  })
+
+  it("keeps its eyes on a ball in the air, until it can kick it", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const random = dice(seed * 7919)
+      let llama = until(startLlama(world, 400, random), "idle", random)
+      let ball = tossBall(llama.x < 600 ? llama.x + 160 : llama.x - 160, 320)
+      llama = askLlama(llama, "play")
+      let waited = 0
+      while (llama.mode !== "kick" && waited < 9) {
+        waited += 1 / 60
+        llama = stepLlama(llama, 1 / 60, { ...world, ball }, random)
+        ball = stepBall(ball, 1 / 60, world)
+        expect(llama.mode).not.toMatch(/graze/)
+      }
+      expect(waited).toBeLessThan(6)
+    }
+  })
+
+  it("lets the ball be once it's put away", () => {
+    const random = dice(3)
+    const idle = until(startLlama(world, 500, random), "idle", random)
+    const ball = tossBall(100, 0)
+    const chasing = live(idle, 6, { room: { ...world, ball }, random })
+    live(chasing, 60, {
+      random,
+      look: (l) => l.time > 2 && expect(l.mode).not.toBe("kick"),
+    })
+  })
+
+  it("waits while you choose, and isn't put off by a pointer going by", () => {
+    const walking = until(startLlama(world, 500, dice(3)), "walk", dice(3))
+    const waiting = live(walking, 30, { room: { ...world, waiting: true } })
+    expect(waiting.mode).toBe("idle")
+    const dancing = until(askLlama(waiting, "dance"), "dance")
+    expect(strokeLlama(dancing)).toBe(dancing)
+    expect(strokeLlama(waiting).cuddles).toBeGreaterThan(0)
   })
 })

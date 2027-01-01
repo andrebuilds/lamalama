@@ -8,7 +8,7 @@ import { Button } from "@/shared/ui/button"
 import { Spinner } from "@/shared/ui/spinner"
 import { toast } from "@/shared/ui/toast"
 
-import type { LlamaSheets } from "./stage"
+import { fetchSheets, toCome, wornLast, type Sheets } from "./wardrobe"
 
 const LlamaStage = dynamic(() => import("./stage").then((m) => m.LlamaStage), {
   ssr: false,
@@ -17,8 +17,8 @@ const LlamaStage = dynamic(() => import("./stage").then((m) => m.LlamaStage), {
 type Visit =
   | { state: "away" }
   | { state: "coming" }
-  | { state: "here"; sheets: LlamaSheets }
-  | { state: "leaving"; sheets: LlamaSheets }
+  | { state: "here"; sheets: Sheets }
+  | { state: "leaving"; sheets: Sheets }
 
 const labels = {
   away: "Play with our llama",
@@ -28,8 +28,9 @@ const labels = {
 } as const
 
 /**
- * Calls the llama onto the page: it falls in, walks about, grazes and can
- * be petted and picked up. Nothing of it is downloaded before the click.
+ * Calls the llama onto the page: it falls in, walks about, grazes, can be
+ * petted, picked up and dressed, and plays ball. None of its pictures are
+ * downloaded before the click.
  */
 export function PlayWithLlama() {
   const [visit, setVisit] = useState<Visit>({ state: "away" })
@@ -42,16 +43,23 @@ export function PlayWithLlama() {
     }
   }, [])
 
+  const sendHome = () =>
+    setVisit((now) =>
+      now.state === "here" ? { state: "leaving", sheets: now.sheets } : now
+    )
+
   const onClick = async () => {
     if (visit.state === "here") {
-      setVisit({ state: "leaving", sheets: visit.sheets })
+      sendHome()
       return
     }
     if (visit.state !== "away") return
     setVisit({ state: "coming" })
     try {
-      const { loadLlama } = await import("./stage")
-      const sheets = await loadLlama()
+      const [sheets] = await Promise.all([
+        fetchSheets(toCome(wornLast())),
+        import("./stage"),
+      ])
       if (mounted.current) setVisit({ state: "here", sheets })
     } catch {
       if (!mounted.current) return
@@ -88,6 +96,7 @@ export function PlayWithLlama() {
         <LlamaStage
           sheets={visit.sheets}
           goingHome={visit.state === "leaving"}
+          onSendHome={sendHome}
           onGone={() => setVisit({ state: "away" })}
         />
       )}

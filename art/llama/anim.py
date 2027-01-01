@@ -5,11 +5,11 @@ its rest position. The neck is a rod that bends along its length; each leg
 has two bones, placed by where the hoof should be."""
 import sys, math, time, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build as B, bpy, numpy as np
+import build as B, wardrobe as W, bpy, numpy as np
 from mathutils import Vector as V
 
 HIP = {"FL":1.14,"FR":1.14,"BL":1.18,"BR":1.18}; KNEE = {"F":.60,"B":.58}; ANKLE = .13
-HEADJ = np.array([0,-.70,2.86]); EARJ = {s: np.array(B.H(s*.105,.06,.165)) for s in (-1,1)}; TAILJ = np.array([0,1.00,1.60])
+HEADJ = np.array([0,-.70,2.86]); EARJ = {s: np.array(B.H(s*.125,.06,.170)) for s in (-1,1)}; TAILJ = np.array([0,1.00,1.60])
 ss = lambda x: (lambda c: c*c*(3-2*c))(np.clip(x,0,1))
 
 def rot(ax, a):
@@ -42,18 +42,18 @@ class Part:
         if s.hair: k = d.curves[0].points_length; root = np.repeat(s.p[::k],k,axis=0)
         else: root = s.p
         s.root = root; name = ob.name; q = root[::k]
-        s.kind = "head" if name.startswith(("Face","Eye","Lash","Nose","Lip","Smile")) else "ear" if name.startswith("Ear") else "tail" if name.startswith("Tail") else "leg" if name.startswith(("Leg","Hoof")) else "body"
+        s.kind = "head" if name.startswith(("Face","Eye","Lash","Nose","Lip","Smile","Hat","Glasses")) else "ear" if name.startswith("Ear") else "tail" if name.startswith("Tail") else "leg" if name.startswith(("Leg","Hoof")) else "body"
         s.side = 1 if "L" in name[3:6] and s.kind == "ear" and not name.startswith("EarInR") and not name.startswith("EarR") else -1
         if s.kind == "body":                                     # where along the neck
             idx = np.empty(len(q),int); dist = np.empty(len(q))
             for i in range(0,len(q),20000):
                 D = np.linalg.norm(q[i:i+20000,None]-ROD.c[None],axis=2); idx[i:i+20000] = D.argmin(1); dist[i:i+20000] = D.min(1)
-            t = idx/ROD.N*ss(1-(dist-ROD.r[idx]-.03)/.16); s.t = np.repeat(np.round(t*ROD.N).astype(int),k)
+            t = idx/ROD.N*(1 if name.startswith(("Scarf","Bow")) else ss(1-(dist-ROD.r[idx]-.03)/.16)); s.t = np.repeat(np.round(t*ROD.N).astype(int),k)
         s.legs = {}
         for n_,(x,y) in B.LEGS.items():
             if s.kind == "leg" and n_ not in name: continue
-            if s.kind not in ("leg","body") or name in ("Blanket","Fringe"): continue
-            z = q[:,2]; near = ss(1-(np.hypot((q[:,0]-x)*1.0,(q[:,1]-y-(.03 if y > 0 else 0))*.85)-.17)/.12)*(q[:,0]*x > -.002)
+            if s.kind not in ("leg","body") or name.startswith(("Blanket","Fringe","Scarf","Bow")): continue
+            z = q[:,2]; near = ss(1-(np.hypot((q[:,0]-x)*1.0,(q[:,1]-y-(.03 if y > 0 else 0))*.85)-.235)/.13)*(q[:,0]*x > -.002)
             up = (np.ones(len(q)) if s.kind == "leg" else near*ss((HIP[n_]+.10-z)/.26)); kz = KNEE[n_[0]]
             low = ss((kz+.09-z)/.18); s.legs[n_] = (np.repeat(up,k)[:,None],np.repeat(low,k)[:,None])
         if s.kind == "tail": s.tw = ss((s.root[:,1]-.95)/.2)[:,None]
@@ -148,8 +148,42 @@ def turn(k):
         feet=dict(FL=step(.04,.34),BR=step(.18,.48),FR=step(.44,.74),BL=step(.58,.90)))
     P["turned"] = e; return P
 
-def setup(w=540,h=480,pile=150000):
-    B.reset(); root = B.llama(pile,cloth=True); parts = [Part(o) for o in bpy.data.objects if o.type in ("MESH","CURVES")]
+def kick(t):
+    """Weight back, then the near front leg swings through the ball (at t = .5)."""
+    back, hit = ss(t/.34)*(1-ss((t-.36)/.14)), ss((t-.36)/.14)*(1-ss((t-.58)/.36)); s = math.sin(math.pi*min(1,t*1.05))
+    leg = (.30*back-.62*hit, .20*back+.34*hit+.10*math.exp(-((t-.80)/.09)**2), 0)
+    return pose(body=(0,.09*back-.05*hit,-.05*s), sway=(-.05*back-.10*hit,0,0), pitch=.30*back+.10*hit, head=(.10*back-.22*hit,0,0), ear=(.05+.35*back-.40*hit,.05*s,0),
+        feet=dict(FL=leg,FR=(0,0,0),BL=(.05*back,0,0),BR=(-.03*back,0,0)), tail=(.35*math.sin(3*TAU*t)*s,-.5*hit))
+
+UP = (.26,.76)                                            # when its feet are off the ground, in a jump
+def jump(t):
+    """Down, up with the legs tucked, down again. The site does the height."""
+    a = ss(t/.17)*(1-ss((t-.19)/.09)); air = ss((t-UP[0])/.12)*(1-ss((t-UP[1]+.10)/.12)); q = ss((t-UP[1])/.05)*math.exp(-7*max(0,t-UP[1]))*math.cos(TAU*2.0*max(0,t-UP[1])) ; d = a+q
+    k = 1-ss((t-.86)/.14); w = math.sin(TAU*2.2*t)*air
+    return pose(body=(0,0,-.24*d*k), pitch=(.36*d-.06*air)*k, head=((-.20*d-.14*air)*k,.10*w,.12*w), sway=(-.10*air+.05*w*air,0,0), ear=(.05+(.55*d-.25*air)*k,.25*air,0), tail=(.5*w,-.9*air+.4*q*k),
+        feet=dict(FL=(.16*air,.30*air,0),FR=(.10*air,.24*air,0),BL=(-.02*air,.22*air,0),BR=(-.10*air,.17*air,0)))
+
+def dance(t, m=1):
+    """Two bars: bounce on every beat, step to every other, swing the neck. m: how much of it, to come in from standing."""
+    b = abs(math.sin(TAU*2*t)); s = math.sin(TAU*t); c = math.cos(TAU*t); h = lambda o: m*max(0,math.sin(TAU*(2*t+o))); by = lambda *v: tuple(m*x for x in v)
+    return pose(body=by(.05*s,.05*c,-.10+.09*b), sway=by(.05*c,.09*s,.10*s), pitch=m*(.10+.17*math.sin(2*TAU*t+.5)), yaw=m*(.42+.30*s), roll=m*.13*c, head=by(-.12+.16*math.sin(2*TAU*t+1.2),.25*s,.20*c),
+        ear=(.05+m*(.05+.30*math.sin(2*TAU*t+2)),m*(.22+.16*c),0), tail=by(.75*math.sin(2*TAU*t),-.25),
+        feet=dict(FL=(-.10*h(0)*(s>0),.24*h(0)*(s>0),0),FR=(-.10*h(0)*(s<=0),.24*h(0)*(s<=0),0),BR=(.03*h(.5)*(c>0),.15*h(.5)*(c>0),0),BL=(.03*h(.5)*(c<=0),.15*h(.5)*(c<=0),0)))
+
+SLEEP = (2.10,-1.84)                                     # neck down along the ground, chin on it
+def sleep(k, t=0):
+    """Front legs fold, then the back ones; the neck goes down last. t: a breath."""
+    f, b, n = float(ss(k/.50)), float(ss((k-.22)/.50)), float(ss((k-.45)/.55)); br = math.sin(TAU*t)
+    low = .50; z = -low*(f+b)/2; tilt = math.atan2(low*(f-b),2.0)
+    return pose(body=(0,0,z), sway=(tilt,0,0), low=.75*n, pitch=SLEEP[0]*n+.25*(f-b)+.012*br*n, yaw=.10*n, head=(SLEEP[1]*n,.05*n,.06*n), ear=(.05+.50*n+.03*br*n,.34*n,0), tail=(.10*n,.30*n), breath=.012+.030*(1+br)/2*n,
+        feet=dict(FL=(.20*f,0,0),FR=(.26*f,0,0),BL=(-.12*b,0,0),BR=(-.06*b,0,0)))
+
+def setup(w=540,h=480,pile=200000):
+    B.reset(); root = B.llama(pile); parts = {"base": [Part(o) for o in bpy.data.objects if o.type in ("MESH","CURVES")]}
+    for n, make in W.ITEMS.items():
+        had = set(bpy.data.objects); make(); new = [o for o in bpy.data.objects if o not in had]
+        for o in new: o.parent = root
+        parts[n] = [Part(o) for o in new]
     s = bpy.context.scene; wo = bpy.data.worlds.new("W"); s.world = wo; wo.use_nodes = True
     bg = wo.node_tree.nodes["Background"]; bg.inputs[0].default_value = (.80,.86,.95,1); bg.inputs[1].default_value = .42
     B.light("Key",(-3.6,-4.4,5.2),2.0,400,(1,.94,.86)); B.light("Fill",(4.2,-3.2,2.0),3.5,60,(.80,.87,1)); B.light("Rim",(2.6,3.8,4.6),1.8,330,(1,.96,.90)); B.light("Ground",(0,-1,-2.2),5,70,(.9,1,.9))
@@ -162,14 +196,42 @@ def setup(w=540,h=480,pile=150000):
     s.view_settings.view_transform = "AgX"; s.view_settings.look = "AgX - Medium High Contrast"
     return parts
 
-def shoot(parts, P, path):
-    for p in parts: p.pose(P)
+def show(parts, wear, layer=None):
+    """Which objects are in the picture. With a layer, only that is drawn: the
+    llama just cuts out of it whatever it hides."""
+    head = layer in W.HEADWEAR
+    for n, ps in parts.items():
+        for p in ps:
+            o = p.ob; o.is_holdout = layer is not None and n != layer
+            if n != "base": o.hide_render = n not in wear
+            elif o.name == "WoolPressed": o.hide_render = "blanket" not in wear
+            elif o.name == "WoolCoat": o.hide_render = "blanket" in wear or head
+            else: o.hide_render = head and p.kind in ("leg","tail")
+
+def place(parts, P):
+    for ps in parts.values():
+        for p in ps: p.pose(P)
     # Turning: the lights swing across too (dimmer when they're straight in front), because the site mirrors the
     # pictures (light and all) for the llama that looks right.
     k = P.get("turned",0); bpy.data.objects["Llama"].rotation_euler.z = -math.radians(YAW*(1-2*k))
     for n in ("Key","Fill","Rim"):
         l = bpy.data.objects[n]; l.data.energy = l["power"]*(1-(.45 if n != "Rim" else 0)*4*k*(1-k)); l.location.x = l["x"]*(1-2*k); l.rotation_euler = (V((0,0,1.8))-l.location).to_track_quat("-Z","Y").to_euler()
+
+def frame_on(ps):
+    """Renders just the part of the picture these take up."""
+    s = bpy.context.scene; r = s.render; bpy.context.view_layer.update(); lo, hi = np.array([1.,1.]), np.array([0.,0.])
+    M = np.array(s.camera.matrix_world.inverted()@bpy.data.objects["Llama"].matrix_world); w = s.camera.data.ortho_scale; h = w*r.resolution_y/r.resolution_x
+    for p in ps:
+        a = np.empty(len(p.at)*3,np.float32); p.at.foreach_get("position" if p.hair else "co",a); q = a.reshape(-1,3)@M[:3,:3].T+M[:3,3]
+        u = np.stack([q[:,0]/w+.5,q[:,1]/h+.5],1); lo = np.minimum(lo,u.min(0)); hi = np.maximum(hi,u.max(0))
+    r.use_border = True; r.use_crop_to_border = False; r.border_min_x,r.border_min_y = np.clip(lo-.02,0,1); r.border_max_x,r.border_max_y = np.clip(hi+.02,0,1)
+
+def render(path):
     bpy.context.scene.render.filepath = path; bpy.ops.render.render(write_still=True)
+
+def shoot(parts, P, path, wear=("blanket",)):
+    """The llama and what it wears, in one picture."""
+    place(parts,P); show(parts,wear); bpy.context.scene.render.use_border = False; render(path)
 
 CLIPS = {
     "walk":  [lambda i=i: walk(i/24) for i in range(24)],
@@ -181,21 +243,23 @@ CLIPS = {
     "fall":  [lambda i=i: fall(i/12) for i in range(12)],
     "turn":  [lambda i=i: turn((i+1)/18) for i in range(18)],
     "land":  [lambda i=i: land(i/22) for i in range(22)],
+    "kick":  [lambda i=i: kick(i/18) for i in range(18)],
+    "jump":  [lambda i=i: jump(i/26) for i in range(26)],
+    "dance-in": [lambda i=i: dance((i-8)/32,float(ss((i+1)/9))) for i in range(8)],
+    "dance": [lambda i=i: dance(i/32) for i in range(32)],
+    "sleep-in": [lambda i=i: sleep((i+1)/22) for i in range(22)],
+    "sleep": [lambda i=i: sleep(1,i/20) for i in range(20)],
 }
 if __name__ == "__main__":
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)),"frames"); t0 = time.time()
-    if sys.argv[1] == "test":
-        parts = setup(337,300,90000); os.makedirs(out+"/test",exist_ok=True)
-        for i,P in enumerate([graze(.35),graze(.7),graze(1,0),graze(1,.25),graze(1,.75)]): shoot(parts,P,f"{out}/test/{i:02d}.png")
-        for q in (0,.25,.75):
-            for p in parts:
-                if p.ob.name=='Face': p.pose(graze(1,q)); print('face low',q,min(v.co.z for v in p.ob.data.vertices))
-        print("done",round(time.time()-t0))
-    else:
-        parts = setup()
-        for n in sys.argv[1:]:
-            os.makedirs(f"{out}/{n}",exist_ok=True)
-            for i,f in enumerate(CLIPS[n]):
-                p = f"{out}/{n}/{i:03d}.png"
-                if not os.path.exists(p): shoot(parts,f(),p)
-            print(n,round(time.time()-t0),flush=True)
+    # anim.py <clip…>: frames/<clip> is the llama with nothing on, frames/<item>/<clip> what it wears.
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)),"frames"); t0 = time.time(); parts = setup(); scene = bpy.context.scene
+    for n in sys.argv[1:]:
+        for i,f in enumerate(CLIPS[n]):
+            todo = [(l,p) for l in parts for p in [f"{out}/{n}/{i:03d}.png" if l == "base" else f"{out}/{l}/{n}/{i:03d}.png"] if not os.path.exists(p)]
+            if todo: place(parts,f())
+            for l,p in todo:
+                os.makedirs(os.path.dirname(p),exist_ok=True)
+                if l == "base": show(parts,()); scene.render.use_border = False
+                else: show(parts,(l,),l); frame_on(parts[l])
+                scene.cycles.samples = 16 if l == "base" else 12; render(p)
+        print(n,round(time.time()-t0),flush=True)

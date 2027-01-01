@@ -65,39 +65,40 @@ def fib(n):
 # Proportions follow the drawing on the site (public/01-single-standing.png):
 # a long slim neck, a long body, a small head without a woolly hood.
 NECK = [(0,-.36,1.36),(0,-.55,1.72),(0,-.66,2.10),(0,-.71,2.48),(0,-.70,2.86)]
-NECK_R = [.36,.270,.212,.188,.192]
-K = 1.46                                                # how big the head is
-HEAD = V((0,-.80,3.06))
+NECK_R = [.46,.395,.345,.318,.300]
+K = 1.60                                                # how big the head is
+HEAD = V((0,-.80,3.02))
 def H(x, y, z): return HEAD+V((x,y,z))*K
-LEGS = {"FL":(.185,-.36),"FR":(-.185,-.36),"BL":(.200,.80),"BR":(-.200,.80)}
+LEGS = {"FL":(.225,-.34),"FR":(-.225,-.34),"BL":(.245,.74),"BR":(-.245,.74)}
 
 def wool():
     """The body under the coat: smooth. A llama has locks, not curls."""
     b = Blob()
-    b.ball((0,-.18,1.36), (.335,.42,.40))               # chest
-    b.ball((0,.24,1.40), (.335,.62,.355))               # barrel, with a level back
-    b.ball((0,.70,1.42), (.325,.40,.345))               # rump
+    b.ball((0,-.16,1.32), (.470,.50,.500))               # chest
+    b.ball((0,.24,1.32), (.525,.66,.500))               # barrel, with a level back
+    b.ball((0,.62,1.35), (.500,.47,.480))               # rump
     b.tube(NECK, NECK_R, 22)
     for n,(x,y) in LEGS.items():
-        col = [(1.26,.215,-.02),(1.08,.200,.02),(.92,.160,.05),(.78,.122,.065),(.62,.095,.065)] if y > 0 else [(1.16,.180,0),(1.0,.158,0),(.86,.132,0),(.74,.110,0),(.62,.093,0)]
+        col = [(1.20,.300,-.02),(1.02,.285,.01),(.84,.245,.04),(.66,.198,.058),(.48,.165,.056),(.33,.142,.040)] if y > 0 else [(1.12,.270,0),(.96,.250,0),(.80,.220,0),(.64,.188,0),(.48,.162,0),(.33,.142,0)]
         b.tube([(x,y+dy,z) for z,q,dy in col], [q for z,q,dy in col], 14)
     return b.make("Wool", .017, smooth=14)
 
 def tail():
-    b = Blob()                                          # carried up, then falling
-    b.tube([(0,.98,1.60),(0,1.12,1.70),(0,1.23,1.64),(0,1.27,1.48)], [.085,.095,.10,.075], 14)
+    b = Blob()                                          # a pompon
+    b.tube([(0,.98,1.56),(0,1.10,1.64)], [.10,.12], 6); b.ball((0,1.20,1.66), (.165,.150,.175))
     return b.make("Tail", .014, smooth=8)
 
 def face():
     b = Blob(); B = lambda p, r: b.ball(H(*p), V(r)*K)
-    B((0,.03,.02), (.205,.235,.215))                    # skull
-    B((0,-.12,-.012), (.172,.20,.160))                  # brow, down to a narrow wedge
-    B((0,-.235,-.055), (.130,.17,.118))
-    B((0,-.300,-.080), (.107,.125,.095))                 # muzzle
-    B((.040,-.350,-.092), (.074,.082,.075))             # split lip
-    B((-.040,-.350,-.092), (.074,.082,.075))
-    B((0,-.318,-.138), (.065,.082,.048))                # chin
-    B((0,.03,-.15), (.150,.18,.16))                     # jaw, into the neck
+    B((0,.03,.015), (.250,.235,.232))                   # skull
+    B((0,-.085,-.010), (.225,.190,.178))                # brow
+    for q in (-1,1): B((q*.120,-.105,-.082), (.128,.135,.118))    # cheeks
+    B((0,-.170,-.070), (.150,.150,.112))                # a short, round muzzle
+    B((0,-.220,-.082), (.118,.110,.090))
+    B((.040,-.262,-.090), (.074,.074,.070))             # split lip
+    B((-.040,-.262,-.090), (.074,.074,.070))
+    B((0,-.232,-.132), (.072,.078,.050))                # chin
+    B((0,.03,-.15), (.185,.19,.16))                     # jaw, into the neck
     return b.make("Face", .012, smooth=18)
 
 def legs():
@@ -105,12 +106,12 @@ def legs():
     for n,(x,y) in LEGS.items():
         b = Blob(); back = y > 0
         pts = [(x,y+(.06 if back else 0),.80),(x,y+(.075 if back else 0),.52),(x,y+(.045 if back else 0),.30),(x,y-.005,.12)]
-        b.tube(pts, [.115,.092,.080,.092], 18)
-        b.ball((x,y-.03,.10), (.097,.12,.078))
+        b.tube(pts, [.150,.135,.122,.126], 18)
+        b.ball((x,y-.03,.10), (.128,.145,.085))
         leg = b.make("Leg"+n, .013, smooth=10)
         h = Blob()
-        for sx in (-1,1): h.ball((x+sx*.043,y-.05,.055), (.061,.115,.062))
-        h.ball((x,y-.018,.06), (.089,.105,.06))
+        for sx in (-1,1): h.ball((x+sx*.056,y-.055,.060), (.080,.138,.068))
+        h.ball((x,y-.018,.065), (.118,.130,.066))
         hoof = h.make("Hoof"+n, .010, smooth=5)
         for v in hoof.data.vertices: v.co.z = max(v.co.z, .0)
         out += [leg, hoof]
@@ -118,7 +119,7 @@ def legs():
 
 def ear(side):
     """A spoon with a round tip, cupped forward."""
-    L, W, nu, nv = .68, .124, 44, 28
+    L, W, nu, nv = .62, .142, 44, 28
     def width(u):                                       # widest past the middle, then half an ellipse
         m = .56
         if u >= m: return W*math.sqrt(max(0, 1-((u-m)/(1-m))**2))+.003
@@ -139,7 +140,7 @@ def ear(side):
         q = u; u = .10+.80*u; w = width(u); k = 1 if q < .56 else math.sqrt(max(0,1-((q-.56)/.44)**2))**.5
         x = (2*j/(nv-1)-1)*w*.72*max(.02,k); return bend(u, x, front(x, w)-.007)
     obs = [leaf("Ear"+("L" if side > 0 else "R"), outer, nv, True), leaf("EarIn"+("L" if side > 0 else "R"), inner, nv, False)]
-    M = Matrix.Translation(H(side*.105,.06,.165)) @ Matrix.Rotation(side*.10,4,"Y") @ Matrix.Rotation(-side*.28,4,"Z")
+    M = Matrix.Translation(H(side*.125,.06,.170)) @ Matrix.Rotation(side*.10,4,"Y") @ Matrix.Rotation(-side*.28,4,"Z")
     for o in obs: o.data.transform(M)
     return obs
 
@@ -155,11 +156,12 @@ def stroke(name, pts, r, onto, lift=.0, taper=.55):
         b.ball(hit+no*lift, r*k)
     return b.make(name, .0055, smooth=4)
 
+EYE = (.128, .042)
 def features(f):
     out = []; tree = BVHTree.FromPolygons([v.co for v in f.data.vertices],[p.vertices[:] for p in f.data.polygons])
     P = lambda pts: [(x*K, HEAD.z+z*K) for x,z in pts]
     for s in (-1,1):
-        cx, cz, w, h = s*.112, .050, .043, .042
+        cx, cz, w, h = s*EYE[0], EYE[1], .045, .044
         pts = [(cx-w,cz-h*.55),(cx-w*.66,cz+h*.35),(cx,cz+h*.80),(cx+w*.66,cz+h*.35),(cx+w,cz-h*.55)]
         out.append(stroke("Eye"+("L" if s>0 else "R"), P(pts), .0165*K, f, taper=.8))
         for q,(lx,lz,ex,ez) in enumerate([(.86,.02,1.30,.30),(1.0,-.45,1.46,-.30)]):      # lashes, at the outer corner
@@ -171,7 +173,7 @@ def features(f):
     out.append(stroke("Lip", P([(0,nz-.022),(0,nz-.040),(0,nz-.056)]), .0088*K, f, taper=1))
     for s in (-1,1):
         out.append(stroke("Smile"+("L" if s>0 else "R"), P([(0,nz-.054),(s*.021,nz-.070),(s*.046,nz-.066),(s*.064,nz-.045)]), .0092*K, f, taper=.8))
-    cheeks = [tree.ray_cast(V((s*.128*K,-3,HEAD.z-.030*K)),V((0,1,0)))[:2] for s in (-1,1)]
+    cheeks = [tree.ray_cast(V((s*.155*K,-3,HEAD.z-.050*K)),V((0,1,0)))[:2] for s in (-1,1)]
     return out, cheeks
 
 def fuzz(ob, count, length, material, seed=1, away=None):
@@ -199,51 +201,58 @@ def fuzz(ob, count, length, material, seed=1, away=None):
 CLOTH = False
 def smooth01(x): x = np.clip(x,0,1); return x*x*(3-2*x)
 
-def coat(ob, count, length, material, locks=700, clump=.75, flow=(0,.25,-1), seed=3, thick=.0026):
-    """Straight fibre that falls in locks. length(p, n) says how long it is where."""
+def fleece(ob, count, length, material, tuft=.100, droop=.42, curl=.010, seed=3, thick=.0023):
+    """Soft wool in tufts: each one is a dome of fine crimped fibre that leans
+    the way the coat falls. length(p, n) says how long it is where."""
     from mathutils.kdtree import KDTree
     rng = np.random.default_rng(seed); me = ob.data; me.calc_loop_triangles()
     n = len(me.vertices); co = np.empty(n*3); me.vertices.foreach_get("co",co); co = co.reshape(-1,3)
     no = np.empty(n*3); me.vertices.foreach_get("normal",no); no = no.reshape(-1,3)
     tri = np.empty(len(me.loop_triangles)*3,int); me.loop_triangles.foreach_get("vertices",tri); tri = tri.reshape(-1,3)
     a,b,c = (co[tri[:,i]] for i in range(3)); area = np.linalg.norm(np.cross(b-a,c-a),axis=1); prob = area/area.sum()
+    unit = lambda v: v/(np.linalg.norm(v,axis=1,keepdims=True)+1e-9)
     def sample(m):
         t = rng.choice(len(tri), m, p=prob); u,v = rng.random((2,m)); f = u+v > 1; u[f],v[f] = 1-u[f],1-v[f]
-        w = np.stack([1-u-v,u,v],1)[:,:,None]; p = (co[tri[t]]*w).sum(1); d = (no[tri[t]]*w).sum(1)
-        return p, d/np.linalg.norm(d,axis=1,keepdims=True)
-    def path(p, d, L, wob):
-        """Off the skin, along the flow, then straight down."""
-        side = np.sign(p[:,:1])*np.array([[1.,0,0]])*.55
-        g = np.array(flow)+side*np.clip(d[:,2:],0,1)+wob
-        t = g-(g*d).sum(1,keepdims=True)*d; t /= np.linalg.norm(t,axis=1,keepdims=True)+1e-6
-        xs = np.linspace(0,1,7); out = []
-        for x in xs: out.append(p+d*(.030*np.sin(min(1,x*1.6)*math.pi/2)+.10*L*x)+t*L*x+np.array([0,0,-1])*L*x*x*.22)
-        return np.stack(out,1)
-    lp, ld = sample(locks); lL = length(lp,ld)[:,None]*rng.uniform(.85,1.2,(locks,1)); lk = path(lp,ld,lL,rng.normal(0,.16,(locks,3)))
-    kd = KDTree(locks); [kd.insert(q,i) for i,q in enumerate(lp)]; kd.balance()
+        w = np.stack([1-u-v,u,v],1)[:,:,None]; return (co[tri[t]]*w).sum(1), unit((no[tri[t]]*w).sum(1))
+    # Tufts spread evenly: thrown at random, then kept only if none is near.
+    lp, ld = sample(int(area.sum()/2/(tuft*tuft)*9)); kd = KDTree(len(lp)); taken = np.zeros(len(lp),bool)
+    for i,q in enumerate(lp): kd.insert(q,i)
+    kd.balance(); gone = np.zeros(len(lp),bool)
+    for i,q in enumerate(lp):
+        if gone[i]: continue
+        taken[i] = True
+        for _,j,_ in kd.find_range(q,tuft*1.25): gone[j] = True
+    lp, ld = lp[taken], ld[taken]; m = len(lp); kd = KDTree(m); [kd.insert(q,i) for i,q in enumerate(lp)]; kd.balance()
+    fall = np.array([0,.30,-1.]); lean = unit(ld+droop*(fall-(ld*fall).sum(1,keepdims=True)*ld)+rng.normal(0,.30,(m,3)))
+    size = rng.uniform(.70,1.22,(m,1)); turn = rng.uniform(0,6.28,m); hand = rng.choice([-1,1],m)
     p, d = sample(count); L = length(p,d)[:,None]; keep = L[:,0] > .004; p,d,L = p[keep],d[keep],L[keep]; count = len(p)
-    own = np.array([kd.find(q)[1] for q in p]); pts = path(p,d,L*rng.uniform(.75,1.1,(count,1)),rng.normal(0,.07,(count,3)))
-    xs = np.linspace(0,1,7)[None,:,None]; pull = clump*smooth01(xs*1.05)*np.clip(L/.10,0,1)[:,None,:]
-    pts = pts*(1-pull)+(lk[own]+(rng.normal(0,.010,(count,1,3))))*pull
-    cu = bpy.data.hair_curves.new(ob.name+"Coat"); cu.add_curves([7]*count); cu.points.foreach_set("position",pts.ravel())
-    rad = np.tile(thick*np.array([.8,1,1,.95,.8,.55,.12]),count)
+    near = [kd.find(q) for q in p]; own = np.array([q[1] for q in near]); off = p-lp[own]; far = np.clip(np.linalg.norm(off,axis=1,keepdims=True)/(tuft*1.15),0,1)
+    loose = (rng.random((count,1)) < .30)*rng.uniform(.45,1,(count,1))      # fluff that belongs to no tuft, and blurs them together
+    L = L*size[own]*(1-.34*far**2*(1-loose))*rng.uniform(.74,1.10,(count,1)); axis = unit(lean[own]*.80+d*.35+rng.normal(0,1,(count,3))*(.13+.26*loose))
+    e1 = unit(np.cross(axis,np.array([[.31,.17,.93]]))); e2 = np.cross(axis,e1); ph = turn[own]+rng.normal(0,1.3,count); k = 9; pts = []
+    for x in np.linspace(0,1,k):
+        a = (ph+hand[own]*x*5.2)[:,None]; r = curl*np.clip(L/.10,.3,1.4)*x**.8
+        pts.append(p+axis*L*x-off*(.40*x*x)*(1-.3*x)*(1-loose)+(e1*np.cos(a)+e2*np.sin(a))*r+np.array([0,0,-1])*L*.20*x*x)
+    cu = bpy.data.hair_curves.new(ob.name+"Coat"); cu.add_curves([k]*count); cu.points.foreach_set("position",np.stack(pts,1).ravel())
+    rad = np.tile(thick*np.array([.8,.95,1,1,1,.95,.85,.65,.25]),count)
     at = cu.attributes["radius"] if "radius" in cu.attributes else cu.attributes.new("radius","FLOAT","POINT"); at.data.foreach_set("value",rad)
     cu.materials.append(material); h = bpy.data.objects.new(cu.name,cu); bpy.context.collection.objects.link(h); return h
 
 def head_length(p, n):
-    """Only a mane down the nape and a little forelock: the face stays clean."""
-    q = (p-np.array(HEAD))/K; y,z = q[:,1],q[:,2]
-    back = smooth01((y-.045)/.12)
-    return .072*back*smooth01((.30-z)/.1)
+    """A mop between the ears, falling on the brow, round cheeks, and the nape."""
+    q = (p-np.array(HEAD))/K; x,y,z = np.abs(q[:,0]),q[:,1],q[:,2]
+    back = smooth01((y+.02)/.10)
+    mop = smooth01((z-.105)/.07)*smooth01((y+.20)/.09)
+    cheek = smooth01((x-.165)/.05)*smooth01((y+.135)/.10)*smooth01((.06-z)/.08)
+    return np.maximum(np.maximum(.105*back,.200*mop),.135*cheek)
 
 def body_length(p, n):
-    """Long on the body, rump and trousers; short up the neck and down the legs."""
+    """Deep on the body, a little less up the neck, and down to the fetlocks."""
     x,y,z = p[:,0],p[:,1],p[:,2]
     neck = smooth01((z-1.62)/.75)*(y < -.20)
-    L = .215*(1-neck)+.070*neck
-    leg = smooth01((1.02-z)/.40); L = L*(1-leg)+.045*leg
-    L *= 1-.45*smooth01((n[:,2]-.55)/.4)*(1-neck)       # shorter along the spine
-    if CLOTH: L = np.where((y > -.115) & (y < .555) & (z > 1.12) & (neck < .05), np.minimum(L,.028), L)   # pressed under the blanket
+    L = .190*(1-neck)+.160*neck
+    leg = smooth01((1.05-z)/.55); L = L*(1-leg)+.100*leg
+    if CLOTH: L = np.where((y > -.115) & (y < .555) & (z > 1.12) & (neck < .05), np.minimum(L,.055), L)   # pressed under the blanket
     return L
 
 # ------------------------------------------------------------- materials
@@ -263,6 +272,14 @@ def mat(name, color, rough=.6, sss=0., bump=None, ao=None, coat=0.):
         nt.links.new(co.outputs["Object"], t.inputs["Vector"]); nt.links.new(t.outputs[0], b.inputs["Height"]); nt.links.new(b.outputs[0], p.inputs["Normal"])
     return m
 
+def wool_fibre():
+    """White fibre that lets some light through, so the wool glows in its folds."""
+    m = bpy.data.materials.new("Pile"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; c = (.965,.935,.89,1)
+    d = N("ShaderNodeBsdfDiffuse"); t = N("ShaderNodeBsdfTranslucent"); mix = N("ShaderNodeMixShader"); mix.inputs[0].default_value = .42
+    d.inputs[0].default_value = c; t.inputs[0].default_value = c; e = N("ShaderNodeEmission"); e.inputs[0].default_value = (1,.93,.86,1); e.inputs[1].default_value = .07
+    add = N("ShaderNodeAddShader"); out = N("ShaderNodeOutputMaterial")
+    nt.links.new(d.outputs[0],mix.inputs[1]); nt.links.new(t.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],add.inputs[0]); nt.links.new(e.outputs[0],add.inputs[1]); nt.links.new(add.outputs[0],out.inputs[0]); return m
+
 def blanket(M):
     """A woven Andean cloth over the back, in LamaLama's colours."""
     w = bpy.data.objects["Wool"].data; tree = BVHTree.FromPolygons([v.co for v in w.vertices],[p.vertices[:] for p in w.polygons])
@@ -272,7 +289,7 @@ def blanket(M):
         y = -.10+.64*i/ny
         for j in range(na+1):
             a = -A+2*A*j/na; d = V((math.sin(a),0,math.cos(a))); hit = tree.ray_cast(V((0,y,1.40))+d*2,-d)[0]
-            p = hit+d*(.055+.030*math.sin(a)**2); u = abs(2*j/na-1); vs.append(p)
+            p = hit+d*(.118+.025*math.sin(a)**2); u = abs(2*j/na-1); vs.append(p)
             tooth = abs(((i/ny*7)%1)*2-1)
             if u < .13: c = sun if abs(u/.13-tooth) < .32 else violet
             elif u < .17: c = cream
@@ -301,8 +318,7 @@ def blanket(M):
     cu.attributes.new("radius","FLOAT","POINT").data.foreach_set("value",np.full(n*4,.0030))
     cu.materials.append(mat("Fringe",sun,.8)); h = bpy.data.objects.new("Fringe",cu); bpy.context.collection.objects.link(h)
 
-def llama(pile=0, cloth=False):
-    global CLOTH; CLOTH = cloth
+def llama(pile=0):
     M = dict(
         wool=mat("Wool",(.96,.93,.88),.95,0,(42,.3),(.80,.70,.66)),
         skin=mat("Skin",(.92,.84,.76),.62,.25,(90,.10)),
@@ -321,27 +337,23 @@ def llama(pile=0, cloth=False):
     for k, obs in groups:
         for o in obs: o.data.materials.clear(); o.data.materials.append(M[k])
     blush = M["skin"].copy(); blush.name = "FaceSkin"; f.data.materials[0] = blush; nt = blush.node_tree
-    p = nt.nodes["Principled BSDF"]; geo = nt.nodes.new("ShaderNodeNewGeometry"); last = None
-    for hit,_ in cheeks:
-        d = nt.nodes.new("ShaderNodeVectorMath"); d.operation = "DISTANCE"; d.inputs[1].default_value = hit
-        nt.links.new(geo.outputs["Position"], d.inputs[0])
-        r = nt.nodes.new("ShaderNodeMapRange"); r.interpolation_type = "SMOOTHSTEP"
-        r.inputs["From Min"].default_value = .015; r.inputs["From Max"].default_value = .105; r.inputs["To Min"].default_value = .75; r.inputs["To Max"].default_value = 0
-        nt.links.new(d.outputs["Value"], r.inputs["Value"])
-        if last: 
-            a = nt.nodes.new("ShaderNodeMath"); a.operation = "ADD"; nt.links.new(last,a.inputs[0]); nt.links.new(r.outputs[0],a.inputs[1]); last = a.outputs[0]
-        else: last = r.outputs[0]
+    p = nt.nodes["Principled BSDF"]; co = np.array([v.co for v in f.data.vertices])      # kept on the skin itself, so it moves with the face
+    near = np.min([np.linalg.norm(co-np.array(hit),axis=1) for hit,_ in cheeks],axis=0)
+    f.data.attributes.new("blush","FLOAT","POINT").data.foreach_set("value",.85*(1-smooth01((near-.02)/.105)).astype(np.float32))
+    pink = nt.nodes.new("ShaderNodeAttribute"); pink.attribute_name = "blush"; last = pink.outputs["Fac"]
     mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
     mix.inputs[6].default_value = (.92,.84,.76,1); mix.inputs[7].default_value = (.95,.36,.34,1)
     nt.links.new(last, mix.inputs[0]); nt.links.new(mix.outputs[2], p.inputs["Base Color"])
-    if cloth: blanket(M)
     root = bpy.data.objects.new("Llama",None); bpy.context.collection.objects.link(root)
     if pile:
-        hair = mat("Pile",(.955,.925,.88),.8); hp = hair.node_tree.nodes["Principled BSDF"]
-        hp.inputs["Transmission Weight"].default_value = 0; hp.inputs["Emission Color"].default_value = (1,.95,.88,1); hp.inputs["Emission Strength"].default_value = .05
-        coat(bpy.data.objects["Wool"], pile, body_length, hair, locks=2700, clump=.66)
-        coat(f, int(pile*.16), head_length, hair, locks=300)
-        coat(bpy.data.objects["Tail"], int(pile*.10), lambda p,n: np.full(len(p),.17), hair, locks=60, flow=(0,.35,-1))
+        hair = wool_fibre()
+        global CLOTH
+        for CLOTH in (False,True):                          # the second one, "Pressed", is only there to be under the blanket
+            h = fleece(bpy.data.objects["Wool"], pile, body_length, hair)
+            if CLOTH: h.name = "WoolPressed"
+        CLOTH = False
+        fleece(f, int(pile*.20), head_length, hair, tuft=.078, droop=.25)
+        fleece(bpy.data.objects["Tail"], int(pile*.09), lambda p,n: np.full(len(p),.17), hair, tuft=.075)
         fuzz(f, int(pile*.30), .013, hair, away=[v.co for o in feats for v in o.data.vertices][::2])
         for o in list(bpy.data.objects):
             if o.name.startswith("Leg"): fuzz(o, int(pile*.03), .011, hair, away=[v.co for v in bpy.data.objects["Hoof"+o.name[3:]].data.vertices][::4])

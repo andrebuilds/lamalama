@@ -110,7 +110,7 @@ LamaLama does the directing for you, right in the browser.
 
 Press **Make it rain** in the dashboard header, or next to the logo on any public page. You're welcome.
 
-Rather have just one? **Play with our llama**, right beside it, calls a 3D llama that walks around the page, grazes and likes to be petted. It's modelled and animated in code: see [art/llama](art/llama/README.md).
+Rather have just one? **Play with our llama**, right beside it, calls a fluffy 3D llama that walks around the page, grazes and likes to be petted. Right-click it to give it a ball, ask for a dance or a nap, and dress it up. It's modelled and animated in code: see [art/llama](art/llama/README.md).
 
 ## How it works
 
