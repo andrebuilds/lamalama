@@ -161,6 +161,9 @@ model Workspace {
   // Set on a user's personal workspace. Unique: at most one per user, even
   // when two requests create it at once. Deleted with the user.
   personalOwnerId String?  @unique
+  // Which of its AI keys runs the AI features. Null, or a provider whose key
+  // is gone = the first key added.
+  aiProvider      String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -310,7 +313,7 @@ model Invitation {
 model WorkspaceSecret {
   id          String   @id @default(cuid())
   workspaceId String
-  provider    String // matches AI_TEXT_PROVIDER values ("anthropic")
+  provider    String // an id from shared/ai/providers ("anthropic")
   encrypted   String // base64: iv | auth tag | ciphertext
   hint        String // last 4 characters, for "sk-ant-••••1234"
   createdAt   DateTime @default(now())

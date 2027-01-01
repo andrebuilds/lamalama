@@ -93,7 +93,7 @@ LamaLama does the directing for you, right in the browser.
 **Work together**
 
 - **Workspaces and teams** — invite teammates by email as Admin, Editor or Viewer, or pick exactly what each member can do.
-- **Bring your own AI key** — each workspace adds its own Anthropic API key, encrypted at rest; AI features stay off until there is one.
+- **Bring your own AI key** — each workspace adds a key from Anthropic, OpenAI, Google Gemini or OpenRouter, encrypted at rest. LamaLama recognises whose it is and says what it unlocks; AI features stay off until there is one.
 - **Sign in** with Google, GitHub or an email magic link. **Profile** with a photo, your own llama mascot and account deletion.
 
 **Run it**
@@ -124,7 +124,7 @@ flowchart LR
     A -- "POST /wake" --> W["Worker<br/>ffmpeg + Remotion renderer"]
     W --> D
     W <--> S
-    W -- "workspace key" --> L["AI provider<br/>Anthropic by default"]
+    W -- "workspace key" --> L["AI provider<br/>whose key it is"]
     A -- "workspace key" --> L
 ```
 
@@ -157,7 +157,7 @@ Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md
 | Auth            | [Better Auth](https://www.better-auth.com)                                                                      |
 | UI              | [Tailwind CSS 4](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com)                                  |
 | Video           | [Remotion](https://www.remotion.dev) for composition, preview and rendering; ffmpeg for processing              |
-| AI              | [Vercel AI SDK](https://ai-sdk.dev) (Anthropic by default, provider-agnostic)                                   |
+| AI              | [Vercel AI SDK](https://ai-sdk.dev) (Anthropic, OpenAI, Google Gemini, OpenRouter)                              |
 | Background jobs | [pg-boss](https://github.com/timgit/pg-boss) queue in Postgres, run by our own worker                           |
 | Storage         | Any S3-compatible bucket (Neon Object Storage by default)                                                       |
 | Email           | [Resend](https://resend.com) + React Email                                                                      |
@@ -173,7 +173,7 @@ Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md
 - An API key for **Resend** (email), plus **Google** and **GitHub** OAuth apps for sign-in.
 - An **encryption key** for saved API keys: `openssl rand -hex 32`.
 
-AI runs on each workspace's own Anthropic key, added in the app under **Settings → API key**. A key in `.env` is optional, for development and CI only (see `AI_KEY_SOURCE` below).
+AI runs on each workspace's own key, added in the app under **Settings → AI keys**. The providers and the model each one uses are in `src/shared/ai/providers.ts`. A key in `.env` is optional, for development and CI only (see `AI_KEY_SOURCE` below).
 
 ffmpeg and ffprobe are installed from npm; Remotion downloads its headless Chrome on first render. Nothing else to install by hand.
 
@@ -228,7 +228,7 @@ Every variable is listed in [`.env.example`](.env.example) and validated at star
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                          | Google OAuth                                                                                                                               |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`                                          | GitHub OAuth                                                                                                                               |
 | `RESEND_API_KEY` / `EMAIL_FROM`                                                      | Every email, e.g. `LamaLama <hello@yourdomain.com>`. The newsletter needs a key with full access                                           |
-| `AI_TEXT_PROVIDER` / `AI_TEXT_MODEL`                                                 | AI provider and model id                                                                                                                   |
+| `AI_TEXT_PROVIDER` / `AI_TEXT_MODEL`                                                 | Replaces the model of one provider (`anthropic`); the others use the one in `providers.ts`                                                 |
 | `ANTHROPIC_API_KEY` / `AI_KEY_SOURCE`                                                | Optional fallback key for development and CI. Used only with `AI_KEY_SOURCE=env`; the default `byok` counts only keys saved in a workspace |
 | `APP_ENCRYPTION_KEY`                                                                 | 64 hex characters that encrypt workspace API keys at rest: `openssl rand -hex 32`. Keep it safe: changing it makes saved keys unreadable   |
 | `AI_VISION`                                                                          | `on` (default) or `off` to skip AI descriptions of key moments                                                                             |
@@ -328,7 +328,7 @@ LamaLama's own code is licensed under the AGPL-3.0, but video rendering uses [Re
 <details>
 <summary><strong>Is LamaLama really free?</strong></summary>
 
-Yes. The hosted service at [lamalama.video](https://lamalama.video) is free, and the code is open source under the AGPL-3.0. The only thing you pay for is your own AI usage, directly to Anthropic: a typical video costs a few cents. If you want to give something back, [sponsors](https://github.com/sponsors/andrebuilds) keep the service running.
+Yes. The hosted service at [lamalama.video](https://lamalama.video) is free, and the code is open source under the AGPL-3.0. The only thing you pay for is your own AI usage, directly to the service whose key you bring: a typical video costs a few cents. If you want to give something back, [sponsors](https://github.com/sponsors/andrebuilds) keep the service running.
 
 </details>
 

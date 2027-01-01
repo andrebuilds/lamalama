@@ -2,7 +2,7 @@ import "server-only"
 
 import { z } from "zod"
 
-import { generateStructured, type LanguageModel } from "@/shared/ai"
+import { generateStructured, type AiKey, type LanguageModel } from "@/shared/ai"
 
 import { graphicTemplateIds, graphicTemplates } from "./graphic-templates"
 import type { MomentInsight } from "./insight"
@@ -33,13 +33,13 @@ export async function suggestGraphic(input: {
   insight: MomentInsight | null
   label: string | null
   brandName: string
-  apiKey?: string
+  aiKey?: AiKey
   model?: LanguageModel
 }): Promise<GraphicSuggestion> {
   const output = await generateStructured({
     schema: graphicSuggestionSchema,
     system,
-    apiKey: input.apiKey,
+    aiKey: input.aiKey,
     model: input.model,
     prompt: [
       `Product: ${input.brandName.slice(0, 80)}`,

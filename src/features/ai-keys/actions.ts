@@ -7,24 +7,28 @@ import { z } from "zod"
 
 import { requireUser } from "@/features/auth"
 import { requireWorkspaceAccess } from "@/features/workspaces"
+import type { AiProviderId } from "@/shared/ai/providers"
 import { env } from "@/shared/config/env"
 import { userLimits } from "@/shared/config/limits"
 import { AppError } from "@/shared/lib/errors"
 import { err, ok, toResultError, type Result } from "@/shared/lib/result"
 import { consumeRateLimit } from "@/shared/rate-limit"
 
-import { saveApiKeySchema } from "./schema"
+import { aiProviderSchema, saveApiKeySchema } from "./schema"
 import {
   BYOK_WELCOME_COOKIE,
   removeWorkspaceKey,
   saveWorkspaceKey,
+  setMainProvider,
 } from "./service"
 
-/** Validates the key against Anthropic, encrypts and stores it. */
+type SavedHint = { provider: AiProviderId; hint: string }
+
+/** Validates the key against its provider, encrypts and stores it. */
 export async function saveApiKey(
-  _previous: Result<{ hint: string }> | null,
+  _previous: Result<SavedHint> | null,
   formData: FormData
-): Promise<Result<{ hint: string }>> {
+): Promise<Result<SavedHint>> {
   try {
     const parsed = saveApiKeySchema.safeParse({
       apiKey: formData.get("apiKey"),
@@ -36,7 +40,7 @@ export async function saveApiKey(
     }
 
     const { user, workspace } = await requireWorkspaceAccess("apikey:manage")
-    // Each save asks Anthropic whether the key works; without a cap the
+    // Each save asks the provider whether the key works; without a cap the
     // form could be used to test stolen keys.
     await consumeRateLimit({
       key: `api-key-checks:${user.id}`,
@@ -44,24 +48,49 @@ export async function saveApiKey(
       windowSeconds: 60 * 60,
       message: "Too many keys tried. Wait an hour and try again.",
     })
-    const { hint } = await saveWorkspaceKey(workspace.id, parsed.data.apiKey)
+    const saved = await saveWorkspaceKey(workspace.id, parsed.data.apiKey)
 
     // The missing-key banner shows in the app layout; refresh everything.
     revalidatePath("/", "layout")
-    return ok({ hint })
+    return ok(saved)
   } catch (error) {
     unstable_rethrow(error)
     return err(toResultError(error))
   }
 }
 
-export async function removeApiKey(): Promise<Result<{ removed: true }>> {
+const readProvider = (value: unknown) => {
+  const parsed = aiProviderSchema.safeParse(value)
+  if (!parsed.success) throw new AppError("NOT_FOUND", "That key is gone.")
+  return parsed.data
+}
+
+export async function removeApiKey(
+  provider: unknown
+): Promise<Result<{ removed: true }>> {
   try {
     const { workspace } = await requireWorkspaceAccess("apikey:manage")
-    await removeWorkspaceKey(workspace.id)
+    await removeWorkspaceKey(workspace.id, readProvider(provider))
 
     revalidatePath("/", "layout")
     return ok({ removed: true })
+  } catch (error) {
+    unstable_rethrow(error)
+    return err(toResultError(error))
+  }
+}
+
+/** With more than one key: the one that runs the AI features. */
+export async function chooseMainKey(
+  provider: unknown
+): Promise<Result<{ provider: AiProviderId }>> {
+  try {
+    const { workspace } = await requireWorkspaceAccess("apikey:manage")
+    const chosen = readProvider(provider)
+    await setMainProvider(workspace.id, chosen)
+
+    revalidatePath("/settings/api-key")
+    return ok({ provider: chosen })
   } catch (error) {
     unstable_rethrow(error)
     return err(toResultError(error))

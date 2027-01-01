@@ -41,7 +41,7 @@ export const userLimits = {
   exportEmailsPerDay: 10,
   /** Invitation emails a user can send per day. */
   invitesPerDay: 40,
-  /** API keys a user can check against Anthropic per hour. */
+  /** API keys a user can check against their provider per hour. */
   apiKeyChecksPerHour: 10,
   /** Profile photos, and brand kit logos, a user can upload per hour (each). */
   imagesPerHour: 10,

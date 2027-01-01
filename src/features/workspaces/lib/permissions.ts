@@ -78,12 +78,12 @@ export const permissionInfo: Record<
   },
   "ai:use": {
     label: "Use AI",
-    description: "Run AI features, billed to this workspace’s API key.",
+    description: "Run AI features, billed to this workspace’s AI key.",
     group: "AI",
   },
   "apikey:manage": {
-    label: "Manage API key",
-    description: "Add, replace or remove the Anthropic key.",
+    label: "Manage AI keys",
+    description: "Add, replace or remove this workspace’s AI keys.",
     group: "AI",
   },
   "members:manage": {
@@ -177,7 +177,7 @@ const deniedMessages: Record<WorkspaceAction, string> = {
   "ai:use": "You can’t use AI in this workspace. Ask the owner for access.",
   "render:start": "You can’t export ads here. Ask the owner for access.",
   "members:manage": "You can’t manage members of this workspace.",
-  "apikey:manage": "You can’t manage this workspace’s API key.",
+  "apikey:manage": "You can’t manage this workspace’s AI keys.",
   "workspace:manage": "You can’t change this workspace’s settings.",
   "workspace:delete": "Only the workspace owner can delete it.",
   "billing:manage": "Only the workspace owner can manage billing.",

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { ApiKeyForm, getKeyStatus } from "@/features/ai-keys"
+import { AiKeys, ApiKeyForm, listKeys } from "@/features/ai-keys"
 import { can, getCurrentWorkspace } from "@/features/workspaces"
 import {
   Card,
@@ -10,47 +10,43 @@ import {
   CardTitle,
 } from "@/shared/ui/card"
 
-export const metadata: Metadata = { title: "API key" }
+export const metadata: Metadata = { title: "AI keys" }
 
 export default async function ApiKeySettingsPage() {
   const { workspace, actions } = await getCurrentWorkspace()
   const canManage = can(actions, "apikey:manage")
-  const status = canManage ? await getKeyStatus(workspace.id) : null
+  const keys = canManage ? await listKeys(workspace.id) : []
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Anthropic API key</CardTitle>
+        <CardTitle>AI keys</CardTitle>
         <CardDescription>
           LamaLama is bring-your-own-key: every AI feature in this workspace
-          (brand kit drafts, moment descriptions, AI direction) runs on the key
-          saved here, billed to its Anthropic account.
+          runs on the key you save here, billed to your account with that
+          service. One key is enough; add a second if it unlocks something the
+          first one can’t.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {canManage ? (
           <>
-            <p className="text-sm text-muted-foreground">
-              {status
-                ? `A key ending in …${status.hint} is saved and in use.`
-                : "No key saved yet, so AI features are off for everyone in this workspace."}{" "}
-              Create or manage keys in the{" "}
-              <a
-                href="https://console.anthropic.com/settings/keys"
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium text-foreground underline-offset-4 hover:underline"
-              >
-                Anthropic console
-              </a>
-              .
-            </p>
-            <ApiKeyForm hint={status?.hint} />
+            {keys.length > 0 ? (
+              <AiKeys keys={keys} />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No key saved yet, so AI features are off for everyone in this
+                workspace.
+              </p>
+            )}
+            <ApiKeyForm
+              label={keys.length > 0 ? "Add or replace a key" : undefined}
+            />
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
-            You can’t manage the API key in this workspace. Ask the owner to add
-            or update it, or to give you access.
+            You can’t manage the AI keys in this workspace. Ask the owner to add
+            or update them, or to give you access.
           </p>
         )}
       </CardContent>

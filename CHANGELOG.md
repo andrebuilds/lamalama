@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- AI keys from OpenAI, Google Gemini and OpenRouter, besides Anthropic. LamaLama recognises whose a key is, checks it with them and says what it unlocks. A workspace can have one key for each service, and choose which one runs the AI features (`workspaces.aiProvider`). Providers and models: `src/shared/ai/providers.ts`.
+- When an AI account is out of credit, the message says so.
 - A menu on the llama, by right click, long press or the keyboard, with a hint when you come near. It gets a ball to chase and kick (you can throw it too), dances, jumps and naps, and has a wardrobe: three hats, two pairs of glasses, a scarf, a bow tie and the blanket, in any combination. Each item is its own sprite sheet, downloaded when it's put on. New `src/shared/ui/context-menu.tsx`.
 - The llama is chubbier and woolly, with a tuft on its forehead and pink cheeks.
 - "Play with our llama", next to "Make it rain" in the site and app headers: a 3D llama falls in, walks about on the footer or the bottom of the window, grazes, can be petted and picked up, and goes home when told. Pre-rendered sprite sheets (`public/llama`, 2.4 MB, downloaded on the click), a pure state machine (`src/app/_components/llama/brain.ts`), and the Blender sources in `art/llama`. Links and buttons behind it keep working. It moves with reduced motion too, since it only comes when called.

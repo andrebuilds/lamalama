@@ -356,7 +356,7 @@ export async function directFootageEdit(
     const analysis = parseStoredAnalysis(clip.analysis)
     const recording = parseStoredRecording(clip.recording)
     const plan = await directEdit({
-      apiKey: await getWorkspaceAiKey(workspace.id),
+      aiKey: await getWorkspaceAiKey(workspace.id),
       instruction: parsed.data.instruction,
       durationMs: clip.durationMs,
       moments: clip.markers.map((marker) => {
@@ -506,7 +506,7 @@ export async function suggestMomentGraphic(
         insight: parseStoredInsight(marker.insight),
         label: marker.label,
         brandName: kit?.name ?? "the product",
-        apiKey: await getWorkspaceAiKey(workspace.id),
+        aiKey: await getWorkspaceAiKey(workspace.id),
       })
     )
   } catch (error) {

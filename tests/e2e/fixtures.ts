@@ -33,6 +33,30 @@ function connect() {
   })
 }
 
+/**
+ * Gives the user's workspace AI keys, as if they had been saved. They only
+ * look right: nothing can be asked of a provider with them. The workspace
+ * is created on the first visit, so open a page first.
+ */
+export async function giveAiKeys(user: TestUser, providers: string[]) {
+  const db = connect()
+  await db.connect()
+  try {
+    for (const [i, provider] of providers.entries()) {
+      const { rowCount } = await db.query(
+        `insert into workspace_secrets
+           (id, "workspaceId", provider, encrypted, hint, "createdAt", "updatedAt")
+         select $1, id, $2, 'x', $3, now() + $4 * interval '1 second', now()
+         from workspaces where "personalOwnerId" = $5`,
+        [randomUUID(), provider, `00${i + 1}${i + 1}`, i, user.id]
+      )
+      if (!rowCount) throw new Error("The user has no workspace yet")
+    }
+  } finally {
+    await db.end()
+  }
+}
+
 export const test = base.extend<{
   /** A fresh user with a valid session cookie; deleted after the test. */
   signedInUser: TestUser

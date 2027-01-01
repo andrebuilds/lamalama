@@ -49,7 +49,7 @@ export function AiKeyNotice({ className }: { className?: string }) {
       <KeyIcon className="mt-px size-3.5 shrink-0" aria-hidden />
       {canUse ? (
         <span>
-          AI needs an Anthropic API key in this workspace.{" "}
+          AI needs a key in this workspace.{" "}
           {canManage ? (
             <Link
               href="/settings/api-key"

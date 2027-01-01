@@ -29,7 +29,7 @@ export const adminNavItem = {
 const pageTitles: { prefix: string; title: string }[] = [
   { prefix: "/settings/profile", title: "Profile settings" },
   { prefix: "/settings/workspace", title: "Workspace settings" },
-  { prefix: "/settings/api-key", title: "API key settings" },
+  { prefix: "/settings/api-key", title: "AI key settings" },
   { prefix: "/settings/emails", title: "Email settings" },
   { prefix: "/settings", title: "Settings" },
   { prefix: "/dashboard", title: "Dashboard" },

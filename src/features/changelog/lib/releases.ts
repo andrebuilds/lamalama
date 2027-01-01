@@ -40,6 +40,32 @@ export type Release = {
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
   {
+    version: "AI keys",
+    date: "2027-01-01",
+    title: "Bring the AI you like",
+    description:
+      "LamaLama's AI used to run on Anthropic only. Now you choose the service.",
+    icon: "key-round",
+    changes: [
+      {
+        type: "new",
+        text: "Use a key from Anthropic, OpenAI, Google Gemini or OpenRouter. Paste it, and we recognise whose it is.",
+      },
+      {
+        type: "new",
+        text: "See what each key unlocks before you save it, including the subtitles that are coming next.",
+      },
+      {
+        type: "new",
+        text: "Add more than one key, and pick which one runs your AI editing.",
+      },
+      {
+        type: "improved",
+        text: "When your AI account runs out of credit, the message tells you, instead of asking you to try again.",
+      },
+    ],
+  },
+  {
     version: "Wardrobe",
     date: "2027-01-01",
     title: "Dress up the llama",
