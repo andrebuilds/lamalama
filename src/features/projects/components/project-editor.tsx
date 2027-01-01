@@ -272,6 +272,7 @@ export function ProjectEditor({
         videoWidth: clip.videoWidth,
         videoHeight: clip.videoHeight,
         presentation: clip.presentation,
+        subtitles: clip.subtitles,
         shots: clip.shots,
         durationMs: clip.durationMs,
         transition: entry.transition,

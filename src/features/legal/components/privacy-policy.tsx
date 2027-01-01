@@ -144,9 +144,12 @@ export function PrivacyPolicy() {
         key&quot;): Anthropic, OpenAI, Google Gemini or OpenRouter, which passes
         requests on to the company that runs the model. When you use these
         features, the relevant frames, text and product details are sent to that
-        service under that key and that account&apos;s terms. We don&apos;t send
-        your content to any AI provider without a workspace key, and we
-        don&apos;t use it to train models.
+        service under that key and that account&apos;s terms. Subtitles are made
+        only when you press the button: the clip&apos;s sound, with the voice of
+        whoever speaks in it, is sent to the service you see next to it, and we
+        keep the text it gives back with your clip. We don&apos;t send your
+        content to any AI provider without a workspace key, and we don&apos;t
+        use it to train models.
       </p>
 
       <h2>5. Who else processes your data</h2>

@@ -5,7 +5,9 @@ import { parseStoredShot, presentationFor } from "@/features/footage"
 import { db } from "@/shared/db"
 import {
   outputDuration,
+  parseTranscript,
   projectLayout,
+  subtitleLines,
   transitionSchema,
   defaultClipTransition,
   type Presentation,
@@ -26,6 +28,7 @@ const clipFields = {
   height: true,
   presentation: true,
   autoZooms: true,
+  transcript: true,
   posterKey: true,
   videoKey: true,
   cameraKey: true,
@@ -164,6 +167,10 @@ export async function getProject(workspaceId: string, projectId: string) {
         videoWidth: clip.width ?? 1920,
         videoHeight: clip.height ?? 1080,
         presentation,
+        subtitles: subtitleLines(
+          presentation,
+          parseTranscript(clip.transcript)
+        ),
         shots,
         videoUrl,
         posterUrl,

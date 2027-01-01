@@ -23,6 +23,8 @@ export const aiLimits = {
   momentDescriptionsPerDay: 300,
   /** "Let AI choose" a graphic for a moment, per workspace per day. */
   graphicSuggestionsPerDay: 100,
+  /** Clips transcribed for subtitles, per workspace per day. */
+  transcriptsPerDay: 50,
 } as const
 
 /**

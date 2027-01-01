@@ -57,6 +57,31 @@ export async function giveAiKeys(user: TestUser, providers: string[]) {
   }
 }
 
+/**
+ * Gives the user's clip a transcript, as if the worker had made it: no
+ * transcription service is asked anything in these tests.
+ */
+export async function giveTranscript(
+  user: TestUser,
+  clipName: string,
+  transcript: object
+) {
+  const db = connect()
+  await db.connect()
+  try {
+    const { rowCount } = await db.query(
+      `update footage set transcript = $1, "transcriptStatus" = 'READY'
+       from workspaces w
+       where w.id = footage."workspaceId" and w."personalOwnerId" = $2
+         and footage.name = $3`,
+      [JSON.stringify(transcript), user.id, clipName]
+    )
+    if (!rowCount) throw new Error("The user has no such clip")
+  } finally {
+    await db.end()
+  }
+}
+
 export const test = base.extend<{
   /** A fresh user with a valid session cookie; deleted after the test. */
   signedInUser: TestUser

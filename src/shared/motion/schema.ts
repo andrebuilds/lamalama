@@ -3,6 +3,7 @@ import { z } from "zod"
 import { clipEditSchema } from "./edit"
 import { graphicItemSchema, graphicLimits } from "./graphics"
 import { lensSchema } from "./lens"
+import { subtitlesSchema } from "./subtitles"
 import { textItemSchema, textLimits, textStyleSchema } from "./text"
 import { webcamSchema } from "./webcam"
 import { zoomsSchema } from "./zooms"
@@ -95,6 +96,8 @@ export const presentationSchema = z.object({
   webcam: webcamSchema.optional(),
   /** Zooms on the action. Left out = the ones found in the clip, if on. */
   zooms: zoomsSchema.optional(),
+  /** Look and corrections. Left out = the defaults (./subtitles). */
+  subtitles: subtitlesSchema.optional(),
   /** Depth of field and progressive blur. */
   lens: lensSchema.default({
     depthOfField: { enabled: false, fStop: 2.8, maxBlur: 0.6 },

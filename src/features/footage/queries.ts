@@ -3,6 +3,8 @@ import "server-only"
 import { db } from "@/shared/db"
 import { signedFileUrl } from "@/shared/storage"
 
+import { transcriptionLostMs } from "./lib/limits"
+
 /** A kit's clips (or, without a kit, the workspace's), newest first. */
 export async function listFootage(workspaceId: string, kitId?: string) {
   return db.footage.findMany({
@@ -74,4 +76,15 @@ export async function clipMediaUrls(clip: FootageDetail) {
     sign(clip.cameraKey),
   ])
   return { videoUrl, posterUrl, thumbnailsUrl, cameraUrl }
+}
+
+/** Being transcribed now (one that never finished doesn't count for ever). */
+export function isTranscribing(
+  clip: Pick<FootageDetail, "transcriptStatus" | "transcriptAskedAt">
+) {
+  return (
+    (clip.transcriptStatus === "PENDING" ||
+      clip.transcriptStatus === "RUNNING") &&
+    Date.now() - (clip.transcriptAskedAt?.getTime() ?? 0) < transcriptionLostMs
+  )
 }

@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation"
 import { z } from "zod"
 
 import { getBrandKit } from "@/features/brand-kits"
-import { getWorkspaceAiKey } from "@/features/ai-keys"
+import { getSubtitleProvider, getWorkspaceAiKey } from "@/features/ai-keys"
 import { requireWorkspaceAccess } from "@/features/workspaces"
 import { aiLimits, userLimits } from "@/shared/config/limits"
 import { enqueue } from "@/shared/jobs"
@@ -21,7 +21,11 @@ import {
   type MultipartUpload,
 } from "@/shared/storage"
 
-import { analyzeFootageJob, processFootageJob } from "./jobs/definitions"
+import {
+  analyzeFootageJob,
+  processFootageJob,
+  transcribeFootageJob,
+} from "./jobs/definitions"
 import { aimAt } from "./lib/aim"
 import { parseStoredAnalysis } from "./lib/analysis"
 import { directEdit, type EditPlan } from "./lib/direct-edit"
@@ -472,6 +476,58 @@ export async function findFootageZooms(
       throw new AppError("NOT_FOUND", "That clip isn’t ready yet.")
     }
     await enqueueAnalysis(parsed.data)
+
+    refreshFootage()
+    return ok(null)
+  } catch (error) {
+    unstable_rethrow(error)
+    return err(toResultError(error))
+  }
+}
+
+/**
+ * "Generate subtitles": has the worker write down what's said in the clip,
+ * with the workspace's own key. Nothing is sent before someone asks.
+ */
+export async function generateSubtitles(
+  footageId: unknown
+): Promise<Result<null>> {
+  try {
+    const parsed = footageIdSchema.safeParse(footageId)
+    if (!parsed.success) throw new AppError("NOT_FOUND", "That clip is gone.")
+
+    const { workspace } = await requireWorkspaceAccess("footage:edit", "ai:use")
+    if (!(await getSubtitleProvider(workspace.id))) {
+      throw new AppError(
+        "NO_API_KEY",
+        "None of this workspace’s keys can transcribe audio. The owner can add one in Settings → AI keys."
+      )
+    }
+    await consumeRateLimit({
+      key: `transcripts:${workspace.id}`,
+      limit: aiLimits.transcriptsPerDay,
+      windowSeconds: 24 * 60 * 60,
+      message: `You’ve made subtitles for ${aiLimits.transcriptsPerDay} clips today. Try again tomorrow.`,
+    })
+    const asked = await service.requestTranscript(workspace.id, parsed.data)
+    if (asked === "missing") {
+      throw new AppError("NOT_FOUND", "That clip isn’t ready yet.")
+    }
+    if (asked === "asked") {
+      try {
+        await enqueue(
+          transcribeFootageJob,
+          { footageId: parsed.data },
+          { singletonKey: parsed.data }
+        )
+      } catch (error) {
+        await service.failTranscript(
+          parsed.data,
+          "We couldn’t start. Try again in a moment."
+        )
+        throw error
+      }
+    }
 
     refreshFootage()
     return ok(null)

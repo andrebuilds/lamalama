@@ -9,6 +9,7 @@ import {
 import {
   projectLayout,
   type Presentation,
+  type SubtitleLine,
   type TimedShot,
   type Transition,
 } from "@/shared/motion"
@@ -30,6 +31,7 @@ export type ProjectStageClip = {
   /** The webcam's file and its length, if the recording has one. */
   cameraUrl?: string
   cameraMs?: number
+  subtitles?: SubtitleLine[]
   videoWidth: number
   videoHeight: number
   presentation: Presentation

@@ -117,8 +117,8 @@ export function TermsOfService() {
         that service charges your account for the usage, under its own terms,
         and we are not responsible for those costs. Keep a spending limit on
         your key. AI output can be wrong, incomplete or similar to other
-        people&apos;s content: review every script and cut before you publish
-        it.
+        people&apos;s content: review every script, cut and subtitle before you
+        publish it.
       </p>
 
       <h2>7. Share links</h2>

@@ -299,6 +299,36 @@ export const helpTopics: HelpTopic[] = [
         ),
       },
       {
+        question: "How do I add subtitles?",
+        answer: (
+          <>
+            <p>
+              Open a clip, choose the <strong>Subtitles</strong> tab and press{" "}
+              <strong>Generate subtitles</strong>. We send the clip&apos;s sound
+              to the service whose key you added, and a minute later what you
+              say is on the video, each word lit up in your brand&apos;s colour
+              as it&apos;s spoken. It runs on your own key, usually for a few
+              cents, and only when you ask.
+            </p>
+            <ul>
+              <li>
+                Pick one of three looks, where they go and how big they are.
+                They keep clear of your webcam.
+              </li>
+              <li>
+                Click a line to fix it, or empty it to take it away. If it keeps
+                getting a name wrong, <strong>Change a word everywhere</strong>{" "}
+                fixes them all.
+              </li>
+              <li>
+                They follow your cuts and speed changes, in the export too.
+                Download them as SRT or VTT for YouTube and LinkedIn.
+              </li>
+            </ul>
+          </>
+        ),
+      },
+      {
         question: "Which keyboard shortcuts are there?",
         answer: (
           <>
@@ -497,9 +527,11 @@ export const helpTopics: HelpTopic[] = [
               ))}
             </ul>
             <p>
-              Automatic subtitles are coming next. They need a service that can
-              transcribe audio: Google Gemini and OpenRouter do it best, OpenAI
-              does it with slightly less precise timing, Anthropic doesn&apos;t.
+              Subtitles need a service that can transcribe audio. Google Gemini
+              and OpenRouter say when each word is spoken; with OpenAI we work
+              it out from your pauses, so it&apos;s slightly less precise.
+              Anthropic can&apos;t transcribe: add a second key for subtitles
+              and keep using it for the rest.
             </p>
           </>
         ),
@@ -510,7 +542,8 @@ export const helpTopics: HelpTopic[] = [
           <p>
             Yes, one for each service. The one marked{" "}
             <strong>Runs your AI editing</strong> does the work: pick another
-            with <strong>Use for AI editing</strong>.
+            with <strong>Use for AI editing</strong>. Subtitles use that key
+            too, or your first one that can transcribe.
           </p>
         ),
       },
@@ -522,6 +555,7 @@ export const helpTopics: HelpTopic[] = [
             <li>Describing the key moments of a clip: up to 300 a day.</li>
             <li>Direct with AI: up to 40 a day.</li>
             <li>Let AI choose a graphic: up to 100 a day.</li>
+            <li>Subtitles: up to 50 clips a day.</li>
           </ul>
         ),
       },

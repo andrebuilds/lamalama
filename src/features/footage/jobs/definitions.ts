@@ -27,3 +27,19 @@ export const analyzeFootageJob = defineJob({
     queuePolicy: "stately",
   },
 })
+
+/**
+ * Writes down what's said in a clip, for subtitles, on the workspace's key.
+ * Only trouble of ours is retried: what the service refuses (or couldn't
+ * do after a few tries) is shown, so nobody pays for the same clip twice.
+ */
+export const transcribeFootageJob = defineJob({
+  name: "footage.transcribe",
+  schema: z.object({ footageId: z.string().min(1) }),
+  policy: {
+    retryLimit: 1,
+    retryDelaySeconds: 15,
+    timeoutSeconds: 15 * 60,
+    queuePolicy: "stately",
+  },
+})
