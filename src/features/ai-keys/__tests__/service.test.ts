@@ -13,11 +13,12 @@ import {
 
 import { saveApiKeySchema } from "../schema"
 
+// Plainly made up, so the secret scanners stay quiet.
 const keys = {
-  anthropic: "sk-ant-api03-aaaaaaaaaaaaaaaa1111",
-  openai: "sk-proj-bbbbbbbbbbbbbbbbbbbb2222",
-  google: "AIzaSyCcccccccccccccccccccc3333",
-  openrouter: "sk-or-v1-dddddddddddddddd4444",
+  anthropic: "sk-ant-fake-key-for-tests-1111",
+  openai: "sk-fake-key-for-the-tests-2222",
+  google: "AIza-fake-key-for-tests-3333",
+  openrouter: "sk-or-fake-key-for-tests-4444",
 } as const
 
 describe("a pasted key", () => {
@@ -108,7 +109,7 @@ describe.runIf(Boolean(process.env.DATABASE_URL))("workspace keys", () => {
       "google"
     )
     // Replacing a key keeps its place.
-    await save("google", "AIzaSyCcccccccccccccccccccc9999")
+    await save("google", "AIza-fake-key-for-tests-9999")
     expect(await service.listKeys(workspaceId)).toMatchObject([
       { provider: "anthropic", isMain: false },
       { provider: "google", hint: "9999", isMain: true },
