@@ -1704,6 +1704,7 @@ export function FootageEditor({
                   durationMs={durationMs}
                   currentMs={currentMs}
                   accents={accents}
+                  brandColors={brandColors}
                   onGenerate={askForSubtitles}
                   onChange={(settings, control) =>
                     changePresentation(

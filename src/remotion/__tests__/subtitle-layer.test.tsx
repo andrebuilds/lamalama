@@ -48,6 +48,15 @@ describe("spokenColors", () => {
     expect(spokenColors(["#34d399"]).text).toBe("#34d399")
   })
 
+  it("is exactly the one someone chose", () => {
+    expect(spokenColors(["#7c3aed"], "#facc15")).toEqual({
+      text: "#facc15",
+      box: "#facc15",
+      onBox: "#15171c",
+    })
+    expect(spokenColors(["#7c3aed"], "#1e1b4b").text).toBe("#1e1b4b")
+  })
+
   it("isn't a grey nobody would tell from the other words", () => {
     for (const accents of [["#ffffff", "#e5e7eb"], ["#000000"], []]) {
       expect(spokenColors(accents).text).toBe("#facc15")

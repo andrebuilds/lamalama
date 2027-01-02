@@ -609,9 +609,12 @@ export function TextColorField({
   label,
   value,
   swatches,
+  autoLabel = "Auto",
   onChange,
 }: {
   label: string
+  /** What automatic means here. */
+  autoLabel?: string
   /** null = automatic. */
   value: string | null
   swatches: string[]
@@ -643,7 +646,7 @@ export function TextColorField({
           {label}
         </span>
         <span className="font-mono text-sm text-muted-foreground">
-          {value ?? "Auto"}
+          {value ?? autoLabel}
         </span>
       </div>
       <div
@@ -658,7 +661,7 @@ export function TextColorField({
           aria-pressed={value === null}
           onClick={() => onChange(null)}
         >
-          Auto
+          {autoLabel}
         </Button>
         {swatches.map((color) => (
           <button

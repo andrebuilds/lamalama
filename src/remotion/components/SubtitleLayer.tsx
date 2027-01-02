@@ -100,7 +100,7 @@ export function SubtitleLayer({
 
   const style = looks[look]
   const unit = Math.min(width, height) / 100
-  const colors = spokenColors(accents)
+  const colors = spokenColors(accents, settings.color)
   const { maxWidth, offset } = subtitleBox(settings, webcam, { width, height })
   const spoken = wordAt(cue, ms)
   // Fades in only out of nothing: lines that follow each other just change.

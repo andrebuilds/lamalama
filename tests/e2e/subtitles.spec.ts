@@ -96,7 +96,15 @@ test("subtitles: which key they need, then look, fix, follow cuts, download", as
   expect(await colorOf("Open")).not.toBe(await colorOf("panel."))
   await expectNoViolations(page)
 
-  // Look and place are kept.
+  // The word being said takes the colour picked for it, until it's the
+  // brand's again.
+  const brand = page.getByRole("button", { name: "Brand", exact: true })
+  await expect(brand).toHaveAttribute("aria-pressed", "true")
+  await page.getByRole("button", { name: "Use #facc15" }).click()
+  await expect.poll(() => colorOf("Open")).toBe("rgb(250, 204, 21)")
+  await expectNoViolations(page)
+
+  // Look, colour and place are kept.
   await page.getByRole("button", { name: "Box", exact: true }).click()
   await page.getByRole("button", { name: "Top", exact: true }).click()
   const place = () =>
@@ -123,6 +131,10 @@ test("subtitles: which key they need, then look, fix, follow cuts, download", as
   await expect(
     page.getByRole("button", { name: "Box", exact: true })
   ).toHaveAttribute("aria-pressed", "true")
+  await expect(
+    page.getByRole("button", { name: "Use #facc15" })
+  ).toHaveAttribute("aria-pressed", "true")
+  await brand.click()
 
   // Emptying a line takes it away; undo brings it back.
   await lines.nth(1).fill("")

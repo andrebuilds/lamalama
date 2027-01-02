@@ -81,7 +81,7 @@ export function textColors(
 }
 
 /** Greys, black and white don't stand out from white words. */
-const isColourful = (hex: string) => {
+export const isColourful = (hex: string) => {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   return Math.max(...channels) - Math.min(...channels) >= 48
 }
@@ -100,9 +100,14 @@ const lighten = (hex: string, t: number) =>
 /**
  * The colour of a word as it's spoken, among white ones on near black:
  * the brand's, made lighter until it reads (`text`), and as it is for a
- * box behind the word (`box`, with `onBox` on it).
+ * box behind the word (`box`, with `onBox` on it). One that someone
+ * `chosen` is used exactly as it is.
  */
-export function spokenColors(accents: (string | null | undefined)[]) {
+export function spokenColors(
+  accents: (string | null | undefined)[],
+  chosen: string | null = null
+) {
+  if (chosen) return { text: chosen, box: chosen, onBox: readableOn(chosen) }
   const dark = "#15171c"
   const { accent: box, onAccent: onBox } = textColors(
     { kind: "solid", from: dark, to: dark },

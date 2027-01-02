@@ -312,8 +312,9 @@ export const helpTopics: HelpTopic[] = [
             </p>
             <ul>
               <li>
-                Pick one of three looks, where they go and how big they are.
-                They keep clear of your webcam.
+                Pick one of three looks, the colour of the word being said,
+                where they go and how big they are. They keep clear of your
+                webcam.
               </li>
               <li>
                 Click a line to fix it, or empty it to take it away. If it keeps

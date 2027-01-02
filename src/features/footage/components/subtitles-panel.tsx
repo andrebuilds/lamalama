@@ -16,7 +16,7 @@ import {
   useState,
 } from "react"
 
-import { spokenColors } from "@/remotion/components/TextLayer"
+import { isColourful, spokenColors } from "@/remotion/components/TextLayer"
 import {
   aiProviderIds,
   aiProviders,
@@ -66,7 +66,7 @@ import { toast } from "@/shared/ui/toast"
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group"
 
 import { formatTimecode } from "../lib/format"
-import { PanelHeading, SliderField } from "./editor-panels"
+import { PanelHeading, SliderField, TextColorField } from "./editor-panels"
 
 const lookLabels: Record<SubtitleLook, string> = {
   highlight: "Highlight",
@@ -98,6 +98,7 @@ export function SubtitlesPanel({
   durationMs,
   currentMs,
   accents,
+  brandColors,
   onGenerate,
   onChange,
   onSeek,
@@ -120,6 +121,7 @@ export function SubtitlesPanel({
   /** In the video's time. */
   currentMs: number
   accents: string[]
+  brandColors: string[]
   onGenerate: () => void
   onChange: (settings: SubtitleSettings, control: string) => void
   /** In the video's time. */
@@ -191,7 +193,12 @@ export function SubtitlesPanel({
         <FieldLabel htmlFor="subtitles-shown">Show subtitles</FieldLabel>
       </Field>
       {settings.shown && (
-        <LookFields settings={settings} accents={accents} onChange={onChange} />
+        <LookFields
+          settings={settings}
+          accents={accents}
+          brandColors={brandColors}
+          onChange={onChange}
+        />
       )}
       <Separator />
       <Lines
@@ -252,17 +259,34 @@ function NoProvider() {
   )
 }
 
-/** Look, place and size. */
+/** Bright enough to read on any video: yellow, green, blue, pink, orange. */
+const readyColors = ["#facc15", "#4ade80", "#38bdf8", "#f472b6", "#fb923c"]
+
+/** Look, colour, place and size. */
 function LookFields({
   settings,
   accents,
+  brandColors,
   onChange,
 }: {
   settings: SubtitleSettings
   accents: string[]
+  brandColors: string[]
   onChange: (settings: SubtitleSettings, control: string) => void
 }) {
-  const colors = useMemo(() => spokenColors(accents), [accents])
+  const colors = useMemo(
+    () => spokenColors(accents, settings.color),
+    [accents, settings.color]
+  )
+  const swatches = useMemo(
+    () => [
+      ...new Set([
+        ...readyColors,
+        ...brandColors.map((c) => c.toLowerCase()).filter(isColourful),
+      ]),
+    ],
+    [brandColors]
+  )
   return (
     <>
       <Field>
@@ -311,6 +335,13 @@ function LookFields({
           ))}
         </ToggleGroup>
       </Field>
+      <TextColorField
+        label="Spoken word colour"
+        autoLabel="Brand"
+        value={settings.color}
+        swatches={swatches}
+        onChange={(color) => onChange({ ...settings, color }, "color")}
+      />
       <Field>
         <span className="text-sm font-medium">Position</span>
         <ToggleGroup

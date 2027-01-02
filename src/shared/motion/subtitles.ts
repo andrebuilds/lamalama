@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import { outputDuration, outputLayout, type ClipEdit } from "./edit"
 import type { Presentation } from "./schema"
+import { hexColorSchema } from "./text"
 
 /**
  * Subtitles. The worker writes what was said and when to
@@ -58,6 +59,8 @@ export const subtitlesSchema = z.object({
   look: z.enum(subtitleLooks),
   position: z.enum(subtitlePositions),
   size: z.number().min(subtitleLimits.size.min).max(subtitleLimits.size.max),
+  /** The word being said; null = the brand's colour. */
+  color: hexColorSchema.nullable().default(null),
   /** The corrected lines; null = as transcribed. */
   edited: z
     .object({ transcriptId: z.string().min(1).max(40), lines: linesSchema })
@@ -71,6 +74,7 @@ export const defaultSubtitles: SubtitleSettings = {
   look: "highlight",
   position: "bottom",
   size: 1,
+  color: null,
   edited: null,
 }
 

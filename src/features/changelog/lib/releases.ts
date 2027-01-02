@@ -42,7 +42,7 @@ export type Release = {
 export const releases: Release[] = [
   {
     version: "Subtitles",
-    date: "2027-01-01",
+    date: "2027-01-02",
     title: "Your words, on the video",
     description:
       "Most people watch with the sound off. Now they can read what you say.",
@@ -54,7 +54,7 @@ export const releases: Release[] = [
       },
       {
         type: "new",
-        text: "Three looks, three positions and any size. They keep clear of your webcam, and follow your cuts and speed changes.",
+        text: "Three looks, any colour, any size, in three places. They keep clear of your webcam, and follow your cuts and speed changes.",
       },
       {
         type: "new",
