@@ -2,6 +2,7 @@
 
 export type ReleaseIcon =
   | "book-open"
+  | "captions"
   | "cloud-rain"
   | "paw-print"
   | "cloud-upload"
@@ -40,6 +41,36 @@ export type Release = {
 /** Newest first. Written for users: what changed for them, not how. */
 export const releases: Release[] = [
   {
+    version: "Subtitles",
+    date: "2027-01-02",
+    title: "Your words, on the video",
+    description:
+      "Most people watch with the sound off. Now they can read what you say.",
+    icon: "captions",
+    changes: [
+      {
+        type: "new",
+        text: "Generate subtitles from your voice, in the clip's new Subtitles tab. Each word lights up in your brand's colour as you say it.",
+      },
+      {
+        type: "new",
+        text: "Three looks, any colour, any size, in three places. They keep clear of your webcam, and follow your cuts and speed changes.",
+      },
+      {
+        type: "new",
+        text: "Fix a line by clicking it, or a name it keeps getting wrong in every line at once.",
+      },
+      {
+        type: "new",
+        text: "Download them as SRT or VTT, for YouTube and LinkedIn.",
+      },
+      {
+        type: "new",
+        text: "They run on your own key, only when you ask: Google Gemini, OpenRouter or OpenAI. Anthropic can't transcribe audio.",
+      },
+    ],
+  },
+  {
     version: "AI keys",
     date: "2027-01-01",
     title: "Bring the AI you like",
@@ -53,7 +84,7 @@ export const releases: Release[] = [
       },
       {
         type: "new",
-        text: "See what each key unlocks before you save it, including the subtitles that are coming next.",
+        text: "See what each key unlocks before you save it.",
       },
       {
         type: "new",

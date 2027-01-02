@@ -80,6 +80,46 @@ export function textColors(
   }
 }
 
+/** Greys, black and white don't stand out from white words. */
+export const isColourful = (hex: string) => {
+  const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return Math.max(...channels) - Math.min(...channels) >= 48
+}
+
+/** A colour mixed with white, `t` 0–1. */
+const lighten = (hex: string, t: number) =>
+  `#${[1, 3, 5]
+    .map((i) => {
+      const channel = parseInt(hex.slice(i, i + 2), 16)
+      return Math.round(channel + (255 - channel) * t)
+        .toString(16)
+        .padStart(2, "0")
+    })
+    .join("")}`
+
+/**
+ * The colour of a word as it's spoken, among white ones on near black:
+ * the brand's, made lighter until it reads (`text`), and as it is for a
+ * box behind the word (`box`, with `onBox` on it). One that someone
+ * `chosen` is used exactly as it is.
+ */
+export function spokenColors(
+  accents: (string | null | undefined)[],
+  chosen: string | null = null
+) {
+  if (chosen) return { text: chosen, box: chosen, onBox: readableOn(chosen) }
+  const dark = "#15171c"
+  const { accent: box, onAccent: onBox } = textColors(
+    { kind: "solid", from: dark, to: dark },
+    accents.filter((color) => !!color && isColourful(color))
+  )
+  let text = box
+  for (let t = 0.1; contrast(text, dark) < 7 && t < 1; t += 0.1) {
+    text = lighten(box, t)
+  }
+  return { text, box, onBox }
+}
+
 const roleStyle: Record<
   TextRole,
   { size: number; lineHeight: number; tracking: string; maxWidth: string }

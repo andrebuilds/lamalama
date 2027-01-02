@@ -7,6 +7,7 @@ export {
 } from "./actions"
 export {
   BYOK_WELCOME_COOKIE,
+  getSubtitleProvider,
   getWorkspaceAiKey,
   hasAiKey,
   hasSavedKey,

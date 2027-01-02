@@ -2,6 +2,7 @@ import { ArrowLeftIcon, FilmIcon } from "lucide-react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { getSubtitleProvider } from "@/features/ai-keys"
 import { getBrandKit, logoUrlFor } from "@/features/brand-kits"
 import {
   clipMediaUrls,
@@ -9,6 +10,7 @@ import {
   FootageEditor,
   formatDuration,
   getFootage,
+  isTranscribing,
   presentationFor,
   RefreshWhileProcessing,
 } from "@/features/footage"
@@ -121,6 +123,8 @@ export default async function FootageEditorPage({
           kitFonts={kit.fonts}
           kitLogoUrl={await logoUrlFor(kit.logoKey)}
           kitSite={siteLabelFor(kit.url)}
+          subtitleProvider={await getSubtitleProvider(workspace.id)}
+          transcribing={isTranscribing(clip)}
           backTo={backTo}
           video={video}
         />

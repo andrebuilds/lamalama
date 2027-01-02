@@ -17,7 +17,7 @@ import type { StageFonts } from "@/remotion/components/TextLayer"
 import { cn } from "@/shared/lib/utils"
 
 import { StageItemsLayer, type ItemPatch } from "./stage-items-layer"
-import type { Presentation, TimedShot } from "@/shared/motion"
+import type { Presentation, SubtitleLine, TimedShot } from "@/shared/motion"
 
 export const stageAspects = {
   "16:9": "16 / 9",
@@ -40,6 +40,7 @@ export function MotionStage({
   videoWidth,
   videoHeight,
   presentation,
+  subtitles,
   shots,
   durationMs,
   aspect,
@@ -71,6 +72,8 @@ export function MotionStage({
   videoWidth: number
   videoHeight: number
   presentation: Presentation
+  /** What's said, if the clip has subtitles to show. */
+  subtitles?: SubtitleLine[]
   /** Shots at footage times. */
   shots: TimedShot[]
   /** The footage's length (the ad's comes from the edit). */
@@ -113,6 +116,7 @@ export function MotionStage({
       videoWidth,
       videoHeight,
       presentation,
+      subtitles,
       shots,
       durationMs,
       flat: pickingFocus,
@@ -135,6 +139,7 @@ export function MotionStage({
       videoWidth,
       videoHeight,
       presentation,
+      subtitles,
       shots,
       durationMs,
       pickingFocus,

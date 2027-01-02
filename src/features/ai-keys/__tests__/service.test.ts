@@ -128,6 +128,21 @@ describe.runIf(Boolean(process.env.DATABASE_URL))("workspace keys", () => {
     expect(await service.getWorkspaceAiKey(workspaceId)).toBeUndefined()
   })
 
+  it("makes subtitles with the main key, or the first that can", async () => {
+    expect(await service.getSubtitleProvider(workspaceId)).toBeNull()
+    await save("anthropic")
+    expect(await service.getSubtitleProvider(workspaceId)).toBeNull()
+    await save("openai")
+    await save("google")
+    // Anthropic runs the editing, and can't transcribe.
+    expect(await service.getSubtitleKey(workspaceId)).toEqual({
+      provider: "openai",
+      key: keys.openai,
+    })
+    await service.setMainProvider(workspaceId, "google")
+    expect(await service.getSubtitleProvider(workspaceId)).toBe("google")
+  })
+
   it("can't choose a key it doesn't have", async () => {
     await save("anthropic")
     await expect(

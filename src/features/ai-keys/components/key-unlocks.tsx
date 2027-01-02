@@ -6,7 +6,6 @@ import {
   type AiProviderId,
 } from "@/shared/ai/providers"
 import { cn } from "@/shared/lib/utils"
-import { Badge } from "@/shared/ui/badge"
 
 const withSubtitles = aiProviderIds
   .filter((id) => aiProviders[id].subtitles)
@@ -35,12 +34,6 @@ function Line({ on, children }: { on: boolean; children: React.ReactNode }) {
   )
 }
 
-const Soon = () => (
-  <Badge variant="secondary" className="ml-1 align-middle">
-    Coming soon
-  </Badge>
-)
-
 /** What a provider's key turns on, and what it can't. */
 export function KeyUnlocks({
   provider,
@@ -58,17 +51,11 @@ export function KeyUnlocks({
         from a website
       </Line>
       {support ? (
-        <Line on>
-          {subtitles[support]} <Soon />
-        </Line>
+        <Line on>{subtitles[support]}</Line>
       ) : (
         <Line on={false}>
-          No subtitles: {name} can’t transcribe audio.{" "}
-          {!hasSubtitles && (
-            <>
-              For those, add a key from {withSubtitles}. <Soon />
-            </>
-          )}
+          No subtitles: {name} can’t transcribe audio.
+          {!hasSubtitles && ` For those, add a key from ${withSubtitles}.`}
         </Line>
       )}
     </ul>
@@ -84,36 +71,31 @@ const short = {
 /** For someone who doesn't know which key to bring. */
 export function ProviderGuide() {
   return (
-    <div className="flex flex-col gap-2">
-      <ul className="divide-y rounded-lg border text-sm">
-        {aiProviderIds.map((id) => {
-          const { name, keysUrl, subtitles: support } = aiProviders[id]
-          return (
-            <li
-              key={id}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3.5 py-2.5"
-            >
-              <span>
-                <span className="font-medium">{name}</span>
-                <span className="block text-muted-foreground">
-                  {short[support ?? "none"]}
-                </span>
+    <ul className="divide-y rounded-lg border text-sm">
+      {aiProviderIds.map((id) => {
+        const { name, keysUrl, subtitles: support } = aiProviders[id]
+        return (
+          <li
+            key={id}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3.5 py-2.5"
+          >
+            <span>
+              <span className="font-medium">{name}</span>
+              <span className="block text-muted-foreground">
+                {short[support ?? "none"]}
               </span>
-              <a
-                href={keysUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium underline-offset-4 hover:underline"
-              >
-                Get a key<span className="sr-only"> from {name}</span>
-              </a>
-            </li>
-          )
-        })}
-      </ul>
-      <p className="text-xs text-muted-foreground">
-        Subtitles are coming soon. Everything else works today.
-      </p>
-    </div>
+            </span>
+            <a
+              href={keysUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium underline-offset-4 hover:underline"
+            >
+              Get a key<span className="sr-only"> from {name}</span>
+            </a>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

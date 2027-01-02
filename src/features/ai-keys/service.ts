@@ -167,6 +167,31 @@ export async function getWorkspaceAiKey(
   return main && { provider: main.provider, key: decryptSecret(main.encrypted) }
 }
 
+/** The main key if its service can transcribe, else the first that can. */
+async function findSubtitleKey(workspaceId: string) {
+  const { keys, main } = await findKeys(workspaceId)
+  return [...(main ? [main] : []), ...keys].find(
+    ({ provider }) => aiProviders[provider].subtitles
+  )
+}
+
+/** Whose key makes subtitles here, or null if none can. For the editor. */
+export async function getSubtitleProvider(
+  workspaceId: string
+): Promise<AiProviderId | null> {
+  return (await findSubtitleKey(workspaceId))?.provider ?? null
+}
+
+/** The decrypted key that makes subtitles. */
+export async function getSubtitleKey(
+  workspaceId: string
+): Promise<AiKey | undefined> {
+  const found = await findSubtitleKey(workspaceId)
+  return (
+    found && { provider: found.provider, key: decryptSecret(found.encrypted) }
+  )
+}
+
 /** Soft gate: can this workspace run AI right now? */
 export async function hasAiKey(workspaceId: string): Promise<boolean> {
   return Boolean(envFallbackKey()) || (await hasSavedKey(workspaceId))

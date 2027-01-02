@@ -382,4 +382,73 @@ describe.runIf(hasDatabase)("footage actions", () => {
     })
     expect(enqueue).not.toHaveBeenCalled()
   })
+
+  describe("generateSubtitles", () => {
+    const giveKey = (provider: string) =>
+      db.workspaceSecret.create({
+        data: { workspaceId, provider, encrypted: "x", hint: "1111" },
+      })
+    async function readyClip() {
+      const footageId = await uploaded()
+      await db.footage.update({
+        where: { id: footageId },
+        data: { status: "READY", durationMs: 5000 },
+      })
+      enqueue.mockClear()
+      return footageId
+    }
+    const status = async (id: string) =>
+      (await db.footage.findUniqueOrThrow({ where: { id } })).transcriptStatus
+
+    afterEach(() => db.workspaceSecret.deleteMany({ where: { workspaceId } }))
+
+    it("asks the worker once, however many times it's pressed", async () => {
+      const footageId = await readyClip()
+      await giveKey("google")
+      expect(await actions.generateSubtitles(footageId)).toMatchObject({
+        ok: true,
+      })
+      expect(await actions.generateSubtitles(footageId)).toMatchObject({
+        ok: true,
+      })
+      expect(enqueue).toHaveBeenCalledTimes(1)
+      expect(enqueue.mock.calls[0]![0]).toMatchObject({
+        name: "footage.transcribe",
+      })
+      expect(await status(footageId)).toBe("PENDING")
+    })
+
+    it("needs a key that can transcribe, and someone who can edit", async () => {
+      const footageId = await readyClip()
+      await giveKey("anthropic")
+      expect(await actions.generateSubtitles(footageId)).toMatchObject({
+        ok: false,
+        error: { code: "NO_API_KEY" },
+      })
+      await giveKey("google")
+      await db.membership.updateMany({
+        where: { workspaceId },
+        data: { role: "VIEWER" },
+      })
+      expect(await actions.generateSubtitles(footageId)).toMatchObject({
+        ok: false,
+        error: { code: "FORBIDDEN" },
+      })
+      expect(enqueue).not.toHaveBeenCalled()
+      expect(await status(footageId)).toBeNull()
+    })
+
+    it("can be pressed again when the queue didn't take it", async () => {
+      const footageId = await readyClip()
+      await giveKey("google")
+      enqueue.mockRejectedValueOnce(new Error("no queue"))
+      expect(await actions.generateSubtitles(footageId)).toMatchObject({
+        ok: false,
+      })
+      expect(await status(footageId)).toBe("FAILED")
+      expect(await actions.generateSubtitles(footageId)).toMatchObject({
+        ok: true,
+      })
+    })
+  })
 })

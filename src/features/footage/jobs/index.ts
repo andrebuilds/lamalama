@@ -9,12 +9,18 @@ import { abortUnfinishedUploads } from "@/shared/storage"
 
 import { failStaleUploads, stuckAnalyses } from "../service"
 import { analyzeFootage } from "./analyze-footage"
-import { analyzeFootageJob, processFootageJob } from "./definitions"
+import {
+  analyzeFootageJob,
+  processFootageJob,
+  transcribeFootageJob,
+} from "./definitions"
 import { processFootage } from "./process-footage"
+import { transcribeFootage } from "./transcribe-footage"
 
 export const footageJobs = [
   handle(processFootageJob, processFootage),
   handle(analyzeFootageJob, analyzeFootage),
+  handle(transcribeFootageJob, transcribeFootage),
 ]
 
 export const footageMaintenance: MaintenanceTask[] = [

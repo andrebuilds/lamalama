@@ -10,7 +10,7 @@ import {
   RetryError,
   type LanguageModel,
 } from "ai"
-import type { z } from "zod"
+import { ZodError, type z } from "zod"
 
 import { env } from "@/shared/config/env"
 import { AppError } from "@/shared/lib/errors"
@@ -82,6 +82,14 @@ const isOutOfCredit = (call: APICallError) =>
 
 const readable = (call: APICallError) =>
   `${call.message} ${call.responseBody ?? ""}`
+
+/** Busy, unreachable or broken for a moment: not a key or a request it refuses. */
+export function isWorthRetrying(error: unknown) {
+  const call = failedCall(error)
+  // Never answered: the network, or it took too long.
+  if (!call) return !(error instanceof AppError) && !(error instanceof ZodError)
+  return call.isRetryable && !isOutOfCredit(call)
+}
 
 /** What to tell people when the provider said no; the cause is for the log. */
 export function providerError(error: unknown, aiKey?: AiKey): AppError {

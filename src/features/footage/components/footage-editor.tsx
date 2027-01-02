@@ -2,6 +2,7 @@
 
 import {
   ApertureIcon,
+  CaptionsIcon,
   CircleUserRoundIcon,
   ArrowLeftIcon,
   FlagIcon,
@@ -59,6 +60,9 @@ import {
   type GraphicItem,
   noZooms,
   parseAutoZooms,
+  parseTranscript,
+  subtitleLines,
+  defaultSubtitles,
   maxZoomMoveMs,
   placeZoom,
   withAutoZooms,
@@ -66,6 +70,7 @@ import {
   type Zooms,
 } from "@/shared/motion"
 import type { StageFonts } from "@/remotion/components/TextLayer"
+import type { AiProviderId } from "@/shared/ai/providers"
 import { Button } from "@/shared/ui/button"
 import { LinkButton } from "@/shared/ui/link-button"
 import { Separator } from "@/shared/ui/separator"
@@ -84,6 +89,7 @@ import {
   directFootageEdit,
   findFootageZooms,
   freshFootageLinks,
+  generateSubtitles,
   moveFootageMarker,
   suggestMomentGraphic,
   updateFootagePresentation,
@@ -116,6 +122,7 @@ import type { DragPayload } from "./layer-control"
 import { ShortcutsDialog } from "./shortcuts-dialog"
 import { GraphicsPanel } from "./graphics-panel"
 import { LensPanel } from "./lens-panel"
+import { SubtitlesPanel } from "./subtitles-panel"
 import { TextPanel, type TextPreset } from "./text-panel"
 import { WebcamPanel } from "./webcam-panel"
 import { ZoomPanel } from "./zoom-panel"
@@ -175,6 +182,7 @@ type Tool =
   | "shot"
   | "cuts"
   | "text"
+  | "subtitles"
   | "graphics"
   | "lens"
   | "webcam"
@@ -191,6 +199,7 @@ const tools: { id: Tool; label: string; icon: React.ComponentType }[] = [
   { id: "shot", label: "Camera", icon: VideoIcon },
   { id: "cuts", label: "Cuts", icon: ScissorsIcon },
   { id: "text", label: "Text", icon: TypeIcon },
+  { id: "subtitles", label: "Subtitles", icon: CaptionsIcon },
   { id: "graphics", label: "Graphics", icon: ShapesIcon },
   { id: "lens", label: "Lens", icon: ApertureIcon },
   { id: "style", label: "Style", icon: PaletteIcon },
@@ -301,6 +310,8 @@ export function FootageEditor({
   kitFonts,
   kitLogoUrl,
   kitSite,
+  subtitleProvider,
+  transcribing,
   backTo = null,
   video = null,
 }: {
@@ -322,6 +333,10 @@ export function FootageEditor({
   kitLogoUrl: string | null
   /** The kit's site, e.g. "acme.app". */
   kitSite: string
+  /** Whose key makes subtitles; null = none of the workspace's can. */
+  subtitleProvider: AiProviderId | null
+  /** The worker is writing down what's said. */
+  transcribing: boolean
   /** Opened from a video or the Footage page: back goes there instead. */
   backTo?: { href: string; label: string } | null
   /**
@@ -758,6 +773,48 @@ export function FootageEditor({
       }
     })
   }
+
+  // ── Subtitles ──
+  const [isAsking, startAsking] = useTransition()
+  const transcript = useMemo(
+    () => parseTranscript(clip.transcript),
+    [clip.transcript]
+  )
+  const subtitles = useMemo(
+    () => subtitleLines(presentation, transcript),
+    [presentation, transcript]
+  )
+  function askForSubtitles() {
+    startAsking(async () => {
+      const result = await generateSubtitles(clip.id)
+      if (!result.ok) {
+        toast.add({ type: "error", title: result.error.message })
+        return
+      }
+      const settings = presentation.subtitles ?? defaultSubtitles
+      if (!settings.shown) {
+        changePresentation(
+          { ...presentation, subtitles: { ...settings, shown: true } },
+          "subtitles:shown"
+        )
+      }
+    })
+  }
+  // They take a minute, and people go on with something else meanwhile.
+  const wasTranscribing = useRef(transcribing)
+  useEffect(() => {
+    if (wasTranscribing.current && !transcribing) {
+      toast.add(
+        clip.transcriptStatus === "READY"
+          ? { type: "success", title: "Your subtitles are ready" }
+          : {
+              type: "error",
+              title: clip.transcriptError ?? "The subtitles didn’t work out",
+            }
+      )
+    }
+    wasTranscribing.current = transcribing
+  }, [transcribing, clip.transcriptStatus, clip.transcriptError])
 
   // ── Text ──
   const [selectedTextId, setSelectedTextId] = useState<string | null>(null)
@@ -1373,7 +1430,7 @@ export function FootageEditor({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background lg:h-dvh">
-      <RefreshWhileProcessing active={isAnalysing} />
+      <RefreshWhileProcessing active={isAnalysing || transcribing} />
       {/* Top bar */}
       <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 sm:px-4">
         {/* Rendered here, not passed in from the server page: elements
@@ -1630,6 +1687,37 @@ export function FootageEditor({
                   }}
                 />
               </TabsContent>
+              <TabsContent value="subtitles">
+                <SubtitlesPanel
+                  clipName={video?.single ? video.name : clip.name}
+                  transcript={transcript}
+                  settings={presentation.subtitles}
+                  provider={subtitleProvider}
+                  working={transcribing}
+                  starting={isAsking}
+                  error={
+                    clip.transcriptStatus === "FAILED"
+                      ? clip.transcriptError
+                      : null
+                  }
+                  edit={edit}
+                  durationMs={durationMs}
+                  currentMs={currentMs}
+                  accents={accents}
+                  brandColors={brandColors}
+                  onGenerate={askForSubtitles}
+                  onChange={(settings, control) =>
+                    changePresentation(
+                      { ...presentation, subtitles: settings },
+                      `subtitles:${control}`
+                    )
+                  }
+                  onSeek={(adMs) => {
+                    playerRef.current?.pause()
+                    seekAd(adMs)
+                  }}
+                />
+              </TabsContent>
               <TabsContent value="graphics">
                 <GraphicsPanel
                   items={presentation.graphics}
@@ -1852,6 +1940,7 @@ export function FootageEditor({
               cameraUrl={links.cameraUrl}
               cameraMs={clip.cameraDurationMs ?? undefined}
               presentation={presentation}
+              subtitles={subtitles}
               shots={timedShots}
               durationMs={durationMs}
               fonts={stageFonts}

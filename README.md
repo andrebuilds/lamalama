@@ -86,6 +86,7 @@ LamaLama does the directing for you, right in the browser.
 
 - **Footage** — record your screen in the browser, with your voice and your webcam in a corner if you like, or upload recordings up to 10 minutes and 1 GB; the worker finds the key moments.
 - **Motion studio** — automatic zooms on clicks, camera moves, cuts, speed, transitions, text, motion graphics, layouts, lens looks, an AI director and a full-screen preview.
+- **Subtitles** — what you say, on the video, with each word lit up as it's spoken, in your brand's colour or any other. Three looks, corrections line by line or everywhere, SRT and VTT files. Transcribed on your own key (Google Gemini, OpenRouter or OpenAI), only when you ask.
 - **Brand kits** — colours, fonts and logo, drafted automatically from your website.
 - **Videos** — join clips in order with transitions; versioned saves keep two open tabs from overwriting each other.
 - **Export and share** — render MP4s in 16:9, 9:16, 1:1 and 4:5, or publish a revocable public share link.

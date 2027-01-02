@@ -14,6 +14,7 @@ export {
   clipMediaUrls,
   countFootage,
   getFootage,
+  isTranscribing,
   listFootage,
   withPosterUrls,
   type FootageDetail,

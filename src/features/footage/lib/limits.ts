@@ -33,3 +33,6 @@ export function tooLongMessage() {
 export function footageUsage() {
   return `Up to ${formatBytes(clipLimits.maxBytes)} and ${formatMinutes(clipLimits.maxDurationSeconds)} per clip.`
 }
+
+/** A transcription takes minutes at most: after this, it's lost. */
+export const transcriptionLostMs = 40 * 60 * 1000

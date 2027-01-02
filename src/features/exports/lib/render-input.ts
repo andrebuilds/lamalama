@@ -9,7 +9,9 @@ import { db } from "@/shared/db"
 import {
   defaultClipTransition,
   parseStoredShot,
+  parseTranscript,
   presentationFor,
+  subtitleLines,
   transitionSchema,
   type TimedShot,
 } from "@/shared/motion"
@@ -43,6 +45,7 @@ const footageFields = {
   height: true,
   presentation: true,
   autoZooms: true,
+  transcript: true,
   videoKey: true,
   posterKey: true,
   cameraKey: true,
@@ -61,6 +64,7 @@ type FootageRow = {
   height: number | null
   presentation: unknown
   autoZooms: unknown
+  transcript: unknown
   videoKey: string | null
   posterKey: string | null
   cameraKey: string | null
@@ -170,6 +174,15 @@ export async function loadRenderInput(
         sign(clip.posterKey),
         sign(clip.cameraKey),
       ])
+      const presentation = presentationFor(
+        clip.presentation,
+        colors,
+        clip.autoZooms
+      )
+      const subtitles = subtitleLines(
+        presentation,
+        parseTranscript(clip.transcript)
+      )
       return {
         id: clip.id,
         videoUrl: videoUrl ?? "",
@@ -182,11 +195,9 @@ export async function loadRenderInput(
         }),
         videoWidth: clip.width ?? 1920,
         videoHeight: clip.height ?? 1080,
-        presentation: presentationFor(
-          clip.presentation,
-          colors,
-          clip.autoZooms
-        ),
+        presentation,
+        // Left out without them, for the same reason.
+        ...(subtitles && { subtitles }),
         shots,
         durationMs: clip.durationMs ?? 1,
         transition:

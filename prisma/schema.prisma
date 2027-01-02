@@ -484,6 +484,14 @@ model Footage {
   // Zooms found in the clip, validated by shared/motion. Null = never looked
   // for (clips made before they existed, until someone asks).
   autoZooms           Json?
+  // What's said in the clip and when, for subtitles; validated by
+  // shared/motion. Made only when someone asks (it's on their key). The old
+  // one stays until the new one is ready.
+  transcript          Json?
+  transcriptStatus    FootageAnalysisStatus?
+  // User-safe reason when transcriptStatus is FAILED.
+  transcriptError     String?
+  transcriptAskedAt   DateTime?
   processedAt         DateTime?
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt

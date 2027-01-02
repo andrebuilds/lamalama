@@ -6,6 +6,7 @@ import {
   type AutoZooms,
   type Presentation,
   type Shot,
+  type Transcript,
   type ZoomItem,
 } from "@/shared/motion"
 import { AppError } from "@/shared/lib/errors"
@@ -16,7 +17,7 @@ import {
   originalCameraFileName,
   originalFileName,
 } from "./lib/keys"
-import { assertFootageSize } from "./lib/limits"
+import { assertFootageSize, transcriptionLostMs } from "./lib/limits"
 import type { FootageAnalysis } from "./lib/analysis"
 import type { MomentInsight } from "./lib/insight"
 import type { RecordingInfo } from "./lib/recording"
@@ -528,4 +529,73 @@ export async function stuckAnalyses(olderThan: Date) {
     take: 20,
   })
   return clips.map((clip) => clip.id)
+}
+
+// ── Subtitles ───────────────────────────────────────────────────────────────
+
+/**
+ * Asks for a clip's transcript. "busy" when one is already on its way, so
+ * pressing twice never pays twice.
+ */
+export async function requestTranscript(
+  workspaceId: string,
+  footageId: string
+): Promise<"asked" | "busy" | "missing"> {
+  const clip = { id: footageId, workspaceId, status: "READY" as const }
+  const { count } = await db.footage.updateMany({
+    where: {
+      ...clip,
+      OR: [
+        { transcriptStatus: null },
+        { transcriptStatus: { in: ["READY", "FAILED"] } },
+        {
+          transcriptAskedAt: { lt: new Date(Date.now() - transcriptionLostMs) },
+        },
+      ],
+    },
+    data: {
+      transcriptStatus: "PENDING",
+      transcriptError: null,
+      transcriptAskedAt: new Date(),
+    },
+  })
+  if (count > 0) return "asked"
+  return (await db.footage.count({ where: clip })) > 0 ? "busy" : "missing"
+}
+
+/** Worker side: what a transcription needs, if it's still wanted. */
+export async function getFootageForTranscript(footageId: string) {
+  return db.footage.findFirst({
+    where: {
+      id: footageId,
+      status: "READY",
+      transcriptStatus: { in: ["PENDING", "RUNNING"] },
+    },
+    select: { workspaceId: true, videoKey: true, durationMs: true },
+  })
+}
+
+export async function markTranscribing(footageId: string) {
+  await db.footage.updateMany({
+    where: { id: footageId },
+    data: { transcriptStatus: "RUNNING" },
+  })
+}
+
+export async function saveTranscript(
+  footageId: string,
+  transcript: Transcript
+) {
+  await db.footage.updateMany({
+    where: { id: footageId },
+    data: { transcript, transcriptStatus: "READY", transcriptError: null },
+  })
+}
+
+/** Keeps the transcript there was, if any. */
+export async function failTranscript(footageId: string, message: string) {
+  await db.footage.updateMany({
+    where: { id: footageId },
+    data: { transcriptStatus: "FAILED", transcriptError: message },
+  })
 }

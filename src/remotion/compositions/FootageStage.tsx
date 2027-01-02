@@ -26,6 +26,7 @@ import {
   isScreenGraphic,
   type GraphicItem,
   type Presentation,
+  type SubtitleLine,
   type TimedShot,
   type Transition,
 } from "@/shared/motion"
@@ -50,6 +51,7 @@ import {
   type StageFonts,
 } from "../components/TextLayer"
 import { toBeats } from "../components/beats"
+import { SubtitleLayer, webcamFor } from "../components/SubtitleLayer"
 import { WebcamBubble } from "../components/WebcamBubble"
 
 /** Frames per second footage is converted to. */
@@ -113,6 +115,8 @@ export type FootageStageProps = {
   /** The webcam's file and its length, if the recording has one. */
   cameraUrl?: string | null
   cameraMs?: number
+  /** What's said in the footage, if it has subtitles to show. */
+  subtitles?: SubtitleLine[]
   /** For logo reveals and end cards. */
   logoUrl?: string | null
   brandName?: string
@@ -160,6 +164,7 @@ export function FootageStage({
   accents = [],
   cameraUrl = null,
   cameraMs = durationMs,
+  subtitles,
   logoUrl = null,
   brandName = "",
   siteLabel = "",
@@ -470,6 +475,17 @@ export function FootageStage({
             background={presentation.background}
             accents={accents}
           />
+          {subtitles && (
+            <SubtitleLayer
+              lines={subtitles}
+              settings={presentation.subtitles}
+              webcam={webcamFor(cameraUrl, presentation.webcam)}
+              edit={edit}
+              durationMs={durationMs}
+              fonts={fonts}
+              accents={accents}
+            />
+          )}
         </>
       )}
     </AbsoluteFill>
